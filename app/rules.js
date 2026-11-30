@@ -57,15 +57,22 @@
     }
   }
 
-  // Rule A: integrated, stalled or pilot.
-  function integrationStatus(inp) {
+  // The four integration checks behind Rule A.
+  function integrationChecks(inp) {
     const last8 = inp.weekly_active.slice(-8);
     const enoughWeeks = last8.filter((w) => w >= inp.intended_users / 2).length >= 6;
-    const r1 = enoughWeeks && inp.alert_acted_share >= 50;
-    const r2 = inp.t1 >= 90;
-    const r3 = !!inp.owner_named;
-    const r4 = !inp.project_team_needed;
-    if (r1 && r2 && r3 && r4) return "integrated";
+    return {
+      recurringUse: enoughWeeks && inp.alert_acted_share >= 50,
+      connected: inp.t1 >= 90,
+      namedOwner: !!inp.owner_named,
+      independent: !inp.project_team_needed,
+    };
+  }
+
+  // Rule A: integrated, stalled or pilot.
+  function integrationStatus(inp) {
+    const c = integrationChecks(inp);
+    if (c.recurringUse && c.connected && c.namedOwner && c.independent) return "integrated";
     if (inp.planned_end_passed && !inp.decision_recorded) return "stalled";
     return "pilot";
   }
@@ -116,7 +123,7 @@
     };
   }
 
-  const api = { AREAS, AREA_OF, classify, integrationStatus, areaColours, fixFirst, evaluate };
+  const api = { AREAS, AREA_OF, FIX, classify, integrationChecks, integrationStatus, areaColours, fixFirst, evaluate };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.IntegrationRules = api;
 })(typeof window !== "undefined" ? window : globalThis);

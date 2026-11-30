@@ -40,3 +40,28 @@ test("threshold edges match Python", () => {
   assert.equal(R.classify("P2", 10), "red");
   assert.equal(R.classify("E1", "none"), "red");
 });
+
+test("weekly series match the use-case totals", () => {
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const split = (s, k) => [sum(s[k].slice(0, s.pilotWeeks)), sum(s[k].slice(s.pilotWeeks))];
+  const A = CASES.a.series, B = CASES.b.series;
+  assert.deepEqual(split(A, "alerts"), [42, 54]);
+  assert.deepEqual(split(A, "acted"), [34, 9]);
+  assert.deepEqual(split(A, "feed"), [13, 8]);
+  assert.deepEqual(split(B, "alerts"), [44, 58]);
+  assert.deepEqual(split(B, "acted"), [39, 50]);
+  assert.deepEqual(split(B, "feed"), [16, 24]);
+  [A, B].forEach((s) => {
+    assert.equal(s.alerts.length, 40);
+    assert.equal(s.wau.length, 40);
+    s.acted.forEach((v, i) => assert.ok(v >= 0 && v <= s.alerts[i]));
+  });
+  assert.deepEqual(A.wau.slice(-8), CASES.a.rule_a.weekly_active);
+});
+
+test("integration checks: case A fails all four, case B passes all four", () => {
+  assert.deepEqual(R.integrationChecks(CASES.a.rule_a),
+    { recurringUse: false, connected: false, namedOwner: false, independent: false });
+  assert.deepEqual(R.integrationChecks(CASES.b.rule_a),
+    { recurringUse: true, connected: true, namedOwner: true, independent: true });
+});

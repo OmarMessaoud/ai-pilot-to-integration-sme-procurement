@@ -21,17 +21,17 @@ Thresholds and weights are starting values to be calibrated by the expert evalua
 
 ## Web app (no command line needed)
 
-Open `app/index.html` in any browser. It has three tabs:
+Open `app/index.html` in any browser. It is a small dashboard app with five screens:
 
-1. **Use case:** the Rheinfeld case for purchasing and the AI tool, with the AI flow diagram,
-   user personas, pilot results and scope. The hidden causes sit behind a button for evaluators.
-2. **Framework:** the four steps, the six areas, the integration test, the fix rule and how the
-   framework applies to the case.
-3. **Tracker:** load Case A or Case B, or edit any value. The status, six colour-coded areas and
-   fix-first list update live.
+1. **Dashboard:** status banner, key numbers, weekly charts, the four-part integration test, six area lights and the fix-first list.
+2. **Use case:** the Rheinfeld case (company, AI solution, pain points, process diagram, user personas, pilot results). The hidden causes sit behind a button for evaluators.
+3. **Framework:** four steps, six areas with 18 indicators, the three rules, and the framework applied to the selected case.
+4. **Assessment:** enter or change the indicator values; results update as you type.
+5. **Action plan:** every red or amber indicator turned into a ranked action.
 
-The app reads `app/rules.js` and `app/cases.js`. `node --test tests/app_rules.test.js` checks it
-against the same results as the Python code.
+Switch between Case A (stalled pilot) and Case B (healthy control) at the top right. The app reads
+`app/rules.js` and `app/cases.js`; `node --test tests/app_rules.test.js` checks the rules and the
+weekly data totals against the Python results.
 
 ## Use it
 
