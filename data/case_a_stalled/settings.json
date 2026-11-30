@@ -1,0 +1,16 @@
+{
+  "name": "Case A: stalled pilot (synthetic)",
+  "intended_users": 5,
+  "owner_named": false,
+  "project_team_needed": true,
+  "planned_end_passed": true,
+  "decision_recorded": false,
+  "roles": {
+    "Technological": 2,
+    "Data": 2,
+    "Organisational": 3,
+    "Process": 3,
+    "Governance": 2,
+    "Environmental": 1
+  }
+}

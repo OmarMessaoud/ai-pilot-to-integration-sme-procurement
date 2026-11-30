@@ -19,6 +19,20 @@ integration of an AI tool, not its prediction quality.
 
 Thresholds and weights are starting values to be calibrated by the expert evaluation.
 
+## Use it
+
+Each company fills in three plain files (copy `data/template/`):
+`indicators.csv` (one value per indicator), `usage.csv` (weekly active users)
+and `settings.json` (owner, decision, area roles).
+
+```bash
+PYTHONPATH=src python -m integration_tracker check data/case_a_stalled
+PYTHONPATH=src python -m integration_tracker report data/case_a_stalled -o report.html
+```
+
+`docs/sap_mapping.md` shows where each indicator could come from in an SAP
+purchasing landscape. It is a draft to validate with an SAP consultant.
+
 ## Run the tests
 
 ```bash
@@ -31,4 +45,6 @@ pytest -q
 - Done: rules A, B and C, with tests on the two spec cases.
 - Open: Rule C does not reproduce the spec's example ranking for Case A. The test
   for it is marked `xfail` and explained in `tests/test_rules.py`.
-- Next: a synthetic data set and a simple screen for the tracker.
+- Done: synthetic case folders, a template for a company's own data, a command
+  line tool, a one-page HTML report, and an SAP source mapping (draft).
+- Open: validate the SAP mapping with an SAP consultant; decide the fix-first rule (see above).
