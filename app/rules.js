@@ -1,79 +1,77 @@
-/* Rules A, B and C of the integration framework (v0), in JavaScript.
- * Same logic as src/integration_tracker/rules.py; tests/app_rules.test.js checks both match.
- * Thresholds and weights are framework v0 starting values, to be calibrated by experts.
+/* Rules A, B and C of the integration framework (v0), driven by editable settings.
+ * Pure functions with no browser dependency, so they run in the app and in Node tests.
  */
 (function (root) {
-  const AREAS = ["Technological", "Data", "Organisational", "Process", "Governance", "Environmental"];
+  const M = typeof module !== "undefined" && module.exports ? require("./meta.js") : root.PPMeta;
+  const { AREAS, BY_CODE, CORE, ALL, FIX } = M;
 
-  const AREA_OF = {
-    T1: "Technological", T2: "Technological",
-    D1: "Data", D2: "Data",
-    O1: "Organisational", O2: "Organisational", O3: "Organisational", O4: "Organisational",
-    P1: "Process", P2: "Process", P3: "Process",
-    G1: "Governance", G2: "Governance", G3: "Governance", G4: "Governance",
-    E1: "Environmental", E2: "Environmental", E3: "Environmental",
-  };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
 
-  // Fix catalogue: action text and effort (1 easiest, 3 hardest). Shared actions have one text.
-  const FIX = {
-    T1: ["Schedule the ERP export automatically", 2],
-    T2: ["Push alerts into the buyers' task list or chat", 2],
-    D1: ["Clean the master data of the critical suppliers", 2],
-    D2: ["Name a data owner", 1],
-    O1: ["Name an owner with time allocated; decide scale, extend or stop", 1],
-    O3: ["Name an owner with time allocated; decide scale, extend or stop", 1],
-    O2: ["Short training and a 15-minute weekly alert review", 1],
-    O4: ["Short training and a 15-minute weekly alert review", 1],
-    P1: ["Put alert review into the weekly purchasing meeting", 1],
-    P2: ["Define a response time for alerts", 1],
-    P3: ["Write the alert step into the procedure", 1],
-    G1: ["Write the decision rule and keep a decision log", 2],
-    G2: ["Write the decision rule and keep a decision log", 2],
-    G3: ["Show the top three drivers behind each score", 2],
-    G4: ["Complete the data-protection check", 2],
-    E2: ["Ask suppliers for the key data in the contract", 2],
-    E3: ["Agree an exit plan with the vendor", 2],
-  };
-
-  const SEVERITY = { red: 2, amber: 1, green: 0 };
-
-  function pct(value, greenMin, amberMin) {
-    if (value >= greenMin) return "green";
-    if (value >= amberMin) return "amber";
-    return "red";
+  // Deep-merge saved settings onto the defaults, so new settings always have a value.
+  function mergeSettings(partial) {
+    const base = clone(M.DEFAULT_SETTINGS);
+    const src = partial || {};
+    Object.keys(base).forEach((k) => {
+      if (src[k] === undefined) return;
+      if (base[k] && typeof base[k] === "object") {
+        Object.keys(base[k]).forEach((kk) => {
+          if (src[k][kk] === undefined) return;
+          base[k][kk] = (base[k][kk] && typeof base[k][kk] === "object") ? Object.assign({}, base[k][kk], src[k][kk]) : src[k][kk];
+        });
+      } else base[k] = src[k];
+    });
+    return base;
   }
 
-  function classify(code, value) {
+  const activeCodes = (st) => (st.mode === "core" ? CORE : ALL);
+
+  // Returns an error message, or null when the value is acceptable.
+  function validate(code, value) {
+    const m = BY_CODE[code];
+    if (!m) return "Unknown indicator";
+    if (value === null || value === undefined || value === "") return "Missing value";
+    if (m.type === "pct") {
+      if (typeof value !== "number" || !isFinite(value)) return "Enter a number";
+      if (value < 0 || value > 100) return "Must be between 0 and 100";
+    } else if (m.type === "num") {
+      if (typeof value !== "number" || !isFinite(value)) return "Enter a number";
+      if (value < 0 || value > 365) return "Must be between 0 and 365";
+    } else if (!m.opts.includes(value)) {
+      return "Choose one of: " + m.opts.join(", ");
+    }
+    return null;
+  }
+
+  function classify(code, value, st) {
+    const s = st || M.DEFAULT_SETTINGS;
+    if (validate(code, value)) return "red";
+    const t = s.thresholds[code];
+    if (code === "P2") return value <= t.green ? "green" : value <= t.amber ? "amber" : "red";
+    if (t) return value >= t.green ? "green" : value >= t.amber ? "amber" : "red";
     switch (code) {
-      case "T1": return pct(value, 90, 60);
-      case "D1": return pct(value, 95, 80);
-      case "O2": return pct(value, 75, 50);
-      case "P1": return pct(value, 80, 50);
-      case "P2": return value <= 3 ? "green" : value <= 7 ? "amber" : "red";
-      case "O4": return { all: "green", some: "amber", none: "red" }[value] || "red";
+      case "O4": return { all: "green", some: "amber", none: "red" }[value];
       case "E1": return value === "enabler" ? "green" : "red";
-      case "E3": return { low: "green", medium: "amber", high: "red" }[value] || "red";
-      default: return { yes: "green", partly: "amber", no: "red" }[value] || "red";
+      case "E3": return { low: "green", medium: "amber", high: "red" }[value];
+      default: return { yes: "green", partly: "amber", no: "red" }[value];
     }
   }
 
   // The four integration checks behind Rule A.
-  function integrationChecks(inp) {
-    const last8 = inp.weekly_active.slice(-8);
-    const enoughWeeks = last8.filter((w) => w >= inp.intended_users / 2).length >= 6;
+  function integrationChecks(ra, st) {
+    const a = (st || M.DEFAULT_SETTINGS).ruleA;
     return {
-      recurringUse: enoughWeeks && inp.alert_acted_share >= 50,
-      connected: inp.t1 >= 90,
-      namedOwner: !!inp.owner_named,
-      independent: !inp.project_team_needed,
+      recurringUse: ra.weeks_at_half >= a.minWeeksAtHalf && ra.alert_acted_share >= a.minActedShare,
+      connected: ra.t1 >= a.minConnected,
+      namedOwner: !!ra.owner_named,
+      independent: !ra.project_team_needed,
     };
   }
 
   // Rule A: integrated, stalled or pilot.
-  function integrationStatus(inp) {
-    const c = integrationChecks(inp);
+  function integrationStatus(ra, st) {
+    const c = integrationChecks(ra, st);
     if (c.recurringUse && c.connected && c.namedOwner && c.independent) return "integrated";
-    if (inp.planned_end_passed && !inp.decision_recorded) return "stalled";
+    if (ra.planned_end_passed && !ra.decision_recorded) return "stalled";
     return "pilot";
   }
 
@@ -81,49 +79,98 @@
   function areaColours(colours) {
     const result = {};
     AREAS.forEach((area) => {
-      const cols = Object.keys(colours)
-        .filter((code) => AREA_OF[code] === area)
-        .map((code) => colours[code]);
-      result[area] = cols.includes("red") ? "red" : cols.includes("amber") ? "amber" : "green";
+      const cols = Object.keys(colours).filter((c) => BY_CODE[c].area === area).map((c) => colours[c]);
+      result[area] = !cols.length ? "n/a" : cols.includes("red") ? "red" : cols.includes("amber") ? "amber" : "green";
     });
     return result;
   }
 
-  // Rule C: priority = severity x role / effort, merged by action text, top three.
-  function fixFirst(colours, roles, topN) {
+  // Rule C: priority = severity x role / effort, merged by action text.
+  function fixFirst(colours, st, topN) {
     const n = topN === undefined ? 3 : topN;
-    const actions = {};
+    const sev = { red: 2, amber: 1, green: 0 };
+    const byText = {};
     Object.keys(colours).forEach((code) => {
-      const sev = SEVERITY[colours[code]];
-      if (!sev || !FIX[code]) return;
-      const text = FIX[code][0];
-      const effort = FIX[code][1];
-      const area = AREA_OF[code];
-      const prio = (sev * roles[area]) / effort;
-      if (!actions[text] || prio > actions[text].priority) {
-        actions[text] = { action: text, priority: prio, effort: effort, area: area, indicators: [] };
+      const s = sev[colours[code]];
+      if (!s || !FIX[code]) return;
+      const area = BY_CODE[code].area;
+      const effort = st.effort[code];
+      const prio = (s * st.roles[area]) / effort;
+      const text = FIX[code];
+      if (!byText[text] || prio > byText[text].priority) {
+        byText[text] = { action: text, priority: prio, effort: effort, area: area, severity: s, indicators: [] };
       }
-      actions[text].indicators.push(code);
+      byText[text].indicators.push(code);
     });
-    return Object.values(actions)
-      .sort((a, b) => b.priority - a.priority || a.effort - b.effort || AREAS.indexOf(a.area) - AREAS.indexOf(b.area))
-      .slice(0, n);
+    const all = Object.values(byText).sort((a, b) =>
+      b.priority - a.priority || a.effort - b.effort || AREAS.indexOf(a.area) - AREAS.indexOf(b.area));
+    let top = all;
+    if (st.rankMode === "perArea") {
+      const seen = new Set();
+      top = all.filter((a) => (seen.has(a.area) ? false : (seen.add(a.area), true)));
+    }
+    return { all: all, top: top.slice(0, n) };
   }
 
-  function evaluate(caseData) {
+  // Evaluate a case: { indicators, rule_a }. Settings decide which indicators count.
+  function evaluate(c, settings) {
+    const st = settings || M.DEFAULT_SETTINGS;
+    const codes = activeCodes(st);
+    const indicators = {};
     const colours = {};
-    Object.keys(caseData.indicators).forEach((code) => {
-      colours[code] = classify(code, caseData.indicators[code]);
+    const issues = [];
+    codes.forEach((code) => {
+      indicators[code] = c.indicators[code];
+      const err = validate(code, c.indicators[code]);
+      if (err) issues.push({ code: code, message: err });
+      colours[code] = classify(code, c.indicators[code], st);
     });
+    const ra = Object.assign({}, c.rule_a);
+    if (indicators.T1 !== undefined) ra.t1 = indicators.T1;
+    if (indicators.P1 !== undefined) ra.alert_acted_share = indicators.P1;
+    if (indicators.O1 !== undefined) ra.owner_named = indicators.O1 === "yes";
+    const ff = fixFirst(colours, st);
     return {
-      status: integrationStatus(caseData.rule_a),
+      status: integrationStatus(ra, st),
+      checks: integrationChecks(ra, st),
+      indicators: indicators,
       colours: colours,
       areas: areaColours(colours),
-      fixFirst: fixFirst(colours, caseData.roles),
+      fixFirst: ff.top,
+      allActions: ff.all,
+      issues: issues,
+      ruleA: ra,
     };
   }
 
-  const api = { AREAS, AREA_OF, FIX, classify, integrationChecks, integrationStatus, areaColours, fixFirst, evaluate };
+  const median = (arr) => {
+    if (!arr.length) return null;
+    const s = arr.slice().sort((a, b) => a - b), m = s.length >> 1;
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  };
+
+  // Module 1: where to start. E = (D + K + (6 - C)) / 3, F = V x E.
+  function activityFit(rows, d1Colour) {
+    return rows.map((r) => {
+      const E = (r.D + r.K + (6 - r.C)) / 3;
+      const role = r.consequence >= 3 ? "Assist"
+        : r.consequence === 2 ? "Augment"
+        : d1Colour === "green" ? "Automate" : "Augment (data not ready)";
+      return Object.assign({}, r, { E: E, F: r.V * E, role: role });
+    }).sort((a, b) => b.F - a.F);
+  }
+
+  // Summary of evaluator ratings: median and mean per criterion.
+  function ratingSummary(evals, criteria) {
+    return criteria.map((c) => {
+      const v = evals.map((e) => e.ratings[c.id]).filter((x) => typeof x === "number");
+      const mean = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+      return { id: c.id, label: c.label, n: v.length, median: median(v), mean: mean };
+    });
+  }
+
+  const api = { mergeSettings, activeCodes, validate, classify, integrationChecks, integrationStatus,
+    areaColours, fixFirst, evaluate, median, activityFit, ratingSummary };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  root.IntegrationRules = api;
+  root.PPRules = api;
 })(typeof window !== "undefined" ? window : globalThis);

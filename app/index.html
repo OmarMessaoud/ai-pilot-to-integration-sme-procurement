@@ -11,14 +11,8 @@
   <aside class="sidebar">
     <div class="brand">Pilot to Practice</div>
     <div class="brand-sub">AI integration tracker for SME purchasing</div>
-    <nav class="nav" id="nav">
-      <a href="#dashboard" data-page="dashboard"><span class="num">1</span>Dashboard</a>
-      <a href="#usecase" data-page="usecase"><span class="num">2</span>Use case</a>
-      <a href="#framework" data-page="framework"><span class="num">3</span>Framework</a>
-      <a href="#assessment" data-page="assessment"><span class="num">4</span>Assessment</a>
-      <a href="#actions" data-page="actions"><span class="num">5</span>Action plan</a>
-    </nav>
-    <div class="side-note">Prototype for the MBA thesis "From Pilot to Practice". Synthetic data and a fictional company. Thresholds are framework v0 starting values.</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-note">Prototype for the MBA thesis "From Pilot to Practice". Synthetic data and a fictional company. Thresholds, weights and effort values are framework v0 starting values, to be calibrated with expert feedback.</div>
   </aside>
   <div class="main">
     <div class="topbar">
@@ -27,19 +21,19 @@
         <div class="sub" id="pageSub"></div>
       </div>
       <div class="case-switch">
-        <span class="badge">Synthetic data</span>
+        <span class="badge" id="sourceBadge">Synthetic data</span>
         <span>Case</span>
-        <div class="seg" id="caseSeg">
-          <button data-case="a">A: Stalled pilot</button>
-          <button data-case="b">B: Healthy control</button>
-        </div>
+        <div class="seg" id="caseSeg"></div>
       </div>
     </div>
     <div class="content" id="view"></div>
   </div>
 </div>
+<script src="meta.js"></script>
 <script src="rules.js"></script>
-<script src="cases.js"></script>
+<script src="data.js"></script>
+<script src="sample-data.js"></script>
+<script src="store.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

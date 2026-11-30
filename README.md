@@ -1,64 +1,36 @@
-# From pilot to practice: integration tracker
+# Pilot to Practice: AI integration tracker for SME purchasing
 
-A small prototype for the MBA thesis *From Pilot to Practice* (Omar Messaoud).
-It checks whether an AI initiative in SME purchasing is integrated, stalled or
-still a pilot, colours six areas red, amber or green, and ranks a fix-first list.
+Demo app for the MBA thesis "From Pilot to Practice". It turns the thesis framework (four steps: Choose, Check, Fix, Confirm; six areas: Technological, Data, Organisational, Process, Governance, Environmental) into a working tool, applied to a fictional use case: an AI supplier-risk early-warning tool at Rheinfeld Components GmbH.
 
-**All data is synthetic.** The company (Rheinfeld Components, fictional) and its
-figures are illustrative. The tool does not run any AI model. It tracks the
-integration of an AI tool, not its prediction quality.
+All data is synthetic. Thresholds, area weights and effort values are framework **v0** starting values, to be calibrated with the expert evaluation. SAP table names in `docs/sap_mapping.md` are unverified and need review by an SAP consultant.
 
-## Rules implemented (framework v0)
+## Open the app
 
-- **Rule A, status:** integrated if recurring use, a connected data feed (T1 at
-  90% or more), a named owner and independence from the project team all hold;
-  stalled if the planned end has passed with no decision; otherwise a pilot.
-- **Rule B, area colour:** red if any indicator is red, amber if any is amber.
-- **Rule C, fix first:** priority = severity (red 2, amber 1) × area role (0 to 3)
-  ÷ effort (1 to 3). Actions are merged by text; the top three are shown.
+Double-click `app/index.html`. No installation, no server, no internet. Use the Case switch (A stalled, B healthy).
 
-Thresholds and weights are starting values to be calibrated by the expert evaluation.
+Screens: Dashboard, Where to start, Use case, Framework, Data import, Assessment, Action plan, Expert evaluation, Settings.
 
-## Web app (no command line needed)
+## How it works
 
-Open `app/index.html` in any browser. It is a small dashboard app with five screens:
+1. Export three CSV files each month (`suppliers.csv`, `usage.csv`, `alerts.csv`, see `data/` for examples).
+2. The app calculates five indicators (T1, D1, O2, P1, P2) from them and checks supplier master data.
+3. The team answers the other thirteen indicators.
+4. Rule A gives the status (integrated, stalled, pilot), Rule B colours the six areas, Rule C ranks the fixes.
+5. Save a monthly snapshot to see the trend; give each action an owner, due date and status.
 
-1. **Dashboard:** status banner, key numbers, weekly charts, the four-part integration test, six area lights and the fix-first list.
-2. **Use case:** the Rheinfeld case (company, AI solution, pain points, process diagram, user personas, pilot results). The hidden causes sit behind a button for evaluators.
-3. **Framework:** four steps, six areas with 18 indicators, the three rules, and the framework applied to the selected case.
-4. **Assessment:** enter or change the indicator values; results update as you type.
-5. **Action plan:** every red or amber indicator turned into a ranked action.
+Settings, snapshots, action owners and expert ratings are saved in the browser and can be exported as JSON.
 
-Switch between Case A (stalled pilot) and Case B (healthy control) at the top right. The app reads
-`app/rules.js` and `app/cases.js`; `node --test tests/app_rules.test.js` checks the rules and the
-weekly data totals against the Python results.
+## Code
 
-## Use it
+- `app/meta.js` indicator definitions, defaults, fix catalogue
+- `app/rules.js` Rules A, B, C and Module 1 (pure functions)
+- `app/data.js` CSV import, master-data checks, derived indicators
+- `app/store.js` browser saving, export and import
+- `app/app.js`, `app/app.css`, `app/index.html` the interface
+- `scripts/gen_sample_data.js` regenerates `data/` and `app/sample-data.js`
 
-Each company fills in three plain files (copy `data/template/`):
-`indicators.csv` (one value per indicator), `usage.csv` (weekly active users)
-and `settings.json` (owner, decision, area roles).
+## Tests
 
-```bash
-PYTHONPATH=src python -m integration_tracker check data/case_a_stalled
-PYTHONPATH=src python -m integration_tracker report data/case_a_stalled -o report.html
-```
+    node --test
 
-`docs/sap_mapping.md` shows where each indicator could come from in an SAP
-purchasing landscape. It is a draft to validate with an SAP consultant.
-
-## Run the tests
-
-```bash
-pip install pytest
-pytest -q
-```
-
-## Status
-
-- Done: rules A, B and C, with tests on the two spec cases.
-- Open: Rule C does not reproduce the spec's example ranking for Case A. The test
-  for it is marked `xfail` and explained in `tests/test_rules.py`.
-- Done: synthetic case folders, a template for a company's own data, a command
-  line tool, a one-page HTML report, and an SAP source mapping (draft).
-- Open: validate the SAP mapping with an SAP consultant; decide the fix-first rule (see above).
+Needs Node 18 or newer. 23 tests cover the rules, the CSV import, the derived indicators and saving.

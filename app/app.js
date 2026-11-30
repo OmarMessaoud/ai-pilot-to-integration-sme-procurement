@@ -1,70 +1,74 @@
-/* Pilot to Practice: single-page app. Plain JavaScript, no libraries.
- * Pages: dashboard, usecase, framework, assessment, actions. Route: #page or #page?case=b
+/* Pilot to Practice: single-page app. Plain JavaScript, no libraries, works from file://.
+ * The rules live in rules.js, the indicator definitions in meta.js, the CSV import in data.js
+ * and browser saving in store.js. This file only draws screens and wires inputs.
+ * Route: #page or #page?case=b
  */
 (function () {
-  const R = window.IntegrationRules;
-  const C = window.IntegrationCases;
+  const M = window.PPMeta, R = window.PPRules, D = window.PPData, S = window.PPStore, SAMPLE = window.PPSample;
   const view = document.getElementById("view");
-
-  const state = { caseKey: "a", data: null };
-
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const clone = (o) => JSON.parse(JSON.stringify(o));
+  const esc = (s) => String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const LABEL = { red: "Red", amber: "Amber", green: "Green" };
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
 
-  const IND = {
-    T1: { label: "Weeks the data feed ran without manual work", unit: "%", type: "num" },
-    T2: { label: "Alert appears in the buyer's daily tool", type: "sel", opts: ["yes", "partly", "no"] },
-    D1: { label: "Critical suppliers with clean master data", unit: "%", type: "num" },
-    D2: { label: "Named data owner", type: "sel", opts: ["yes", "no"] },
-    O1: { label: "Named owner of the initiative", type: "sel", opts: ["yes", "no"] },
-    O2: { label: "Weekly active users, share of intended", unit: "%", type: "num" },
-    O3: { label: "Budget decision recorded", type: "sel", opts: ["yes", "no"] },
-    O4: { label: "Users trained", type: "sel", opts: ["all", "some", "none"] },
-    P1: { label: "Alerts acted on", unit: "%", type: "num" },
-    P2: { label: "Median days from alert to action", unit: "days", type: "num" },
-    P3: { label: "Alert step written into the weekly routine", type: "sel", opts: ["yes", "no"] },
-    G1: { label: "Human-review rule (who decides on a score)", type: "sel", opts: ["yes", "no"] },
-    G2: { label: "Decision log and model monitoring", type: "sel", opts: ["yes", "no"] },
-    G3: { label: "Score explanation shown (top drivers)", type: "sel", opts: ["yes", "no"] },
-    G4: { label: "Data-protection check done", type: "sel", opts: ["yes", "no"] },
-    E1: { label: "Customer or regulator requirement", type: "sel", opts: ["enabler", "none"] },
-    E2: { label: "Suppliers share the data needed", type: "sel", opts: ["yes", "partly", "no"] },
-    E3: { label: "Vendor continuity risk", type: "sel", opts: ["low", "medium", "high"] },
+  const state = {
+    page: "dashboard", caseKey: "a",
+    files: { a: SAMPLE.a, b: SAMPLE.b, custom: null },
+    attrs: { a: clone(SAMPLE.a.attrs), b: clone(SAMPLE.b.attrs), custom: null },
+    ds: {}, importError: null, importMsg: null,
+    settings: R.mergeSettings(S.settings.get()),
+    useManual: false, manual: null,
+    activities: clone(M.ACTIVITIES),
+    note: null,
   };
-  const THRESH = {
-    T1: "90%+ green, 60 to 89% amber, below 60% red", D1: "95%+ green, 80 to 94% amber, below 80% red",
-    O2: "75%+ green, 50 to 74% amber, below 50% red", P1: "80%+ green, 50 to 79% amber, below 50% red",
-    P2: "3 days or fewer green, 4 to 7 amber, more than 7 red", O4: "all green, some amber, none red",
-    E1: "an enabler counts green", E3: "low green, medium amber, high red",
-  };
-  const AREA_DESC = {
-    Technological: "Connection to existing systems and the buyer's daily tools",
-    Data: "Supplier master data quality and data ownership",
-    Organisational: "Owner, users, budget and skills",
-    Process: "The alert built into the weekly purchasing routine",
-    Governance: "Human review, explainability, logging, data protection",
-    Environmental: "Customers, suppliers, regulation and the tool vendor",
-  };
-  const codesOf = (area) => Object.keys(R.AREA_OF).filter((c) => R.AREA_OF[c] === area);
 
-  function results() {
-    const d = state.data;
-    const res = R.evaluate(d);
-    res.checks = R.integrationChecks(d.rule_a);
-    res.allActions = R.fixFirst(res.colours, d.roles, 99);
-    return res;
+  // ---------- computing the current case
+  function dataset(key) {
+    if (!state.ds[key]) state.ds[key] = D.buildDataset(state.files[key].files);
+    return state.ds[key];
+  }
+  function current() {
+    const key = state.caseKey, ds = dataset(key);
+    const c = D.deriveCase(ds, state.attrs[key], state.settings);
+    if (state.useManual && state.manual) {
+      Object.keys(state.manual).forEach((k) => { if (k !== "weeks_at_half") c.indicators[k] = state.manual[k]; });
+      c.rule_a.weeks_at_half = state.manual.weeks_at_half;
+    }
+    const res = R.evaluate(c, state.settings);
+    return { key: key, ds: ds, c: c, res: res };
+  }
+  const active = () => R.activeCodes(state.settings);
+  const codesOf = (area) => M.INDICATORS.filter((i) => i.area === area && active().includes(i.code)).map((i) => i.code);
+  const fmt = (code, v) => {
+    if (v === null || v === undefined || v === "") return "n/a";
+    const m = M.BY_CODE[code];
+    if (m.type === "pct") return (Math.round(v * 10) / 10) + "%";
+    if (m.type === "num") return (Math.round(v * 10) / 10) + " days";
+    return v;
+  };
+  function download(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: type || "application/json" }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function thresholdText(code) {
+    const t = state.settings.thresholds[code], m = M.BY_CODE[code];
+    if (t && code === "P2") return t.green + " days or fewer green, up to " + t.amber + " amber, more is red";
+    if (t) return t.green + "%+ green, " + t.amber + "% to " + (t.green - 1) + "% amber, below " + t.amber + "% red";
+    if (code === "O4") return "all green, some amber, none red";
+    if (code === "E1") return "an enabler counts green";
+    if (code === "E3") return "low green, medium amber, high red";
+    return m.opts.includes("partly") ? "yes green, partly amber, no red" : "yes green, no red";
   }
 
   // ---------- small UI pieces
   function areaTiles(res, withCodes) {
-    return '<div class="areas">' + R.AREAS.map((a) => {
+    return '<div class="areas">' + M.AREAS.map((a) => {
       const c = res.areas[a];
       const inds = withCodes ? '<div class="inds">' + codesOf(a).map((k) => k + " " + LABEL[res.colours[k]].charAt(0)).join(" &middot; ") + "</div>" : "";
       return '<div class="area ' + c + '"><div class="name">' + a + '</div><div class="state">' + LABEL[c] + "</div>" + inds + "</div>";
     }).join("") + "</div>";
   }
-
   function fixList(actions, max) {
     if (!actions.length) return '<p class="muted">No action needed. Keep monitoring each month.</p>';
     return '<ol class="fix">' + actions.slice(0, max).map((a, i) =>
@@ -72,13 +76,11 @@
       esc(a.area) + " &middot; triggered by " + a.indicators.join(", ") + " &middot; priority " + a.priority.toFixed(1) + " &middot; effort " + a.effort +
       "</div></div></li>").join("") + "</ol>";
   }
-
   const STATUS = {
     integrated: { icon: "&#10003;", big: "Integrated: in routine use" },
     stalled: { icon: "!", big: "Stalled: the pilot has not become routine" },
     pilot: { icon: "&#8230;", big: "Still a pilot" },
   };
-
   function banner(res) {
     const passed = Object.values(res.checks).filter(Boolean).length;
     const why = res.status === "integrated" ? "All four integration checks pass. Review the indicators once a month."
@@ -87,27 +89,40 @@
     return '<div class="banner ' + res.status + '"><div class="icon">' + STATUS[res.status].icon + '</div><div><div class="big">' +
       STATUS[res.status].big + '</div><div class="why">' + why + "</div></div></div>";
   }
+  function kpi(label, colour, value, foot) {
+    return '<div class="panel kpi"><div class="label"><span class="dot ' + colour + '"></span>' + label + '</div><div class="value">' + value + '</div><div class="foot">' + foot + "</div></div>";
+  }
+  function sourceNote(c) {
+    return state.useManual ? '<span class="tag manual">typed by hand</span>' : '<span class="tag measured">from imported data</span>';
+  }
 
   // ---------- charts (inline SVG, drawn from the weekly series)
   function actedChart(s) {
     const W = 660, H = 230, L = 40, Rm = 14, T = 16, B = 30;
     const n = s.alerts.length, x = (w) => L + (w - 0.5) * (W - L - Rm) / n, y = (v) => T + (100 - v) * (H - T - B) / 100;
-    const pts = s.alerts.map((a, i) => (a ? [x(i + 1), y(100 * s.acted[i] / a)] : null)).filter(Boolean);
-    let g = "";
-    g += '<rect x="' + L + '" y="' + T + '" width="' + (x(s.pilotWeeks + 0.5) - L) + '" height="' + (H - T - B) + '" fill="#e8f0fb"/>';
-    g += '<text x="' + (L + 6) + '" y="' + (H - B - 6) + '" font-size="11" fill="#1f5fae">Pilot (16 weeks)</text>';
+    const share = s.alerts.map((a, i) => (a ? 100 * s.acted[i] / a : null));
+    const pts = share.map((v, i) => (v === null ? null : [x(i + 1), y(v)])).filter(Boolean);
+    // rolling 4-week share: acted over alerts across the window, so weeks with few alerts do not jump
+    const roll = [];
+    for (let i = 0; i < n; i++) {
+      const a = sum(s.alerts.slice(Math.max(0, i - 3), i + 1)), b = sum(s.acted.slice(Math.max(0, i - 3), i + 1));
+      if (a) roll.push([x(i + 1), y(100 * b / a)]);
+    }
+    let g = '<rect x="' + L + '" y="' + T + '" width="' + (x(s.pilotWeeks + 0.5) - L) + '" height="' + (H - T - B) + '" fill="#e8f0fb"/>';
+    g += '<text x="' + (L + 6) + '" y="' + (H - B - 6) + '" font-size="11" fill="#1f5fae">Pilot (' + s.pilotWeeks + ' weeks)</text>';
     [0, 25, 50, 75, 100].forEach((v) => {
       g += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e1e4e8"/>';
       g += '<text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" font-size="10" text-anchor="end" fill="#5d6673">' + v + "%</text>";
     });
-    g += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + y(80) + '" y2="' + y(80) + '" stroke="#3c9a34" stroke-dasharray="5 4"/>';
-    g += '<text x="' + (W - Rm - 4) + '" y="' + (y(80) - 5) + '" font-size="10" text-anchor="end" fill="#1f6b1a">Target 80%</text>';
+    const tg = state.settings.thresholds.P1.green;
+    g += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + y(tg) + '" y2="' + y(tg) + '" stroke="#3c9a34" stroke-dasharray="5 4"/>';
+    g += '<text x="' + (W - Rm - 4) + '" y="' + (y(tg) - 5) + '" font-size="10" text-anchor="end" fill="#1f6b1a">Green from ' + tg + "%</text>";
     for (let w = 1; w <= n; w += 4) g += '<text x="' + x(w) + '" y="' + (H - 10) + '" font-size="10" text-anchor="middle" fill="#5d6673">W' + w + "</text>";
-    g += '<polyline fill="none" stroke="#1f5fae" stroke-width="2" points="' + pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ") + '"/>';
-    pts.forEach((p) => { g += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.6" fill="#1f5fae"/>'; });
-    return '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Share of alerts acted on per week">' + g + "</svg>";
+    g += '<polyline fill="none" stroke="#9db8dc" stroke-width="1.2" points="' + pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ") + '"/>';
+    pts.forEach((p) => { g += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.2" fill="#9db8dc"/>'; });
+    g += '<polyline fill="none" stroke="#1f5fae" stroke-width="2.4" points="' + roll.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ") + '"/>';
+    return '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Share of alerts acted on per week and rolling four-week share">' + g + "</svg>";
   }
-
   function wauChart(s, intended) {
     const W = 660, H = 190, L = 40, Rm = 14, T = 12, B = 30;
     const n = s.wau.length, bw = (W - L - Rm) / n, y = (v) => T + (intended - v) * (H - T - B) / intended;
@@ -117,15 +132,14 @@
       g += '<text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" font-size="10" text-anchor="end" fill="#5d6673">' + v + "</text>";
     }
     s.wau.forEach((v, i) => {
-      const half = v >= intended / 2;
-      g += '<rect x="' + (L + i * bw + 2).toFixed(1) + '" y="' + y(v).toFixed(1) + '" width="' + (bw - 4).toFixed(1) + '" height="' + (y(0) - y(v)).toFixed(1) + '" rx="2" fill="' + (half ? "#1f5fae" : "#d64545") + '"/>';
+      const half = v >= intended / 2, h = Math.max(0, Math.min(intended, v));
+      g += '<rect x="' + (L + i * bw + 2).toFixed(1) + '" y="' + y(h).toFixed(1) + '" width="' + (bw - 4).toFixed(1) + '" height="' + (y(0) - y(h)).toFixed(1) + '" rx="2" fill="' + (half ? "#1f5fae" : "#d64545") + '"/>';
     });
     g += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + y(intended / 2) + '" y2="' + y(intended / 2) + '" stroke="#17202a" stroke-dasharray="5 4"/>';
     g += '<text x="' + (W - Rm - 4) + '" y="' + (y(intended / 2) - 5) + '" font-size="10" text-anchor="end" fill="#17202a">Half of intended users</text>';
     for (let w = 1; w <= n; w += 4) g += '<text x="' + (L + (w - 0.5) * bw) + '" y="' + (H - 10) + '" font-size="10" text-anchor="middle" fill="#5d6673">W' + w + "</text>";
     return '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Weekly active users">' + g + "</svg>";
   }
-
   function feedStrip(s) {
     const n = s.feed.length, cw = 15, W = n * cw + 10;
     let g = "";
@@ -134,66 +148,153 @@
     g += '<text x="' + (s.pilotWeeks * cw + 3) + '" y="42" font-size="10" fill="#17202a">Pilot ends</text>';
     return '<svg viewBox="0 0 ' + W + ' 46" width="100%" role="img" aria-label="Data feed by week">' + g + "</svg>";
   }
-
-  // ---------- pages
-  const PAGES = {
-    dashboard: { title: "Dashboard", sub: "Is the AI supplier-risk tool in routine use, and what should be fixed first?" },
-    usecase: { title: "Use case", sub: "Rheinfeld Components GmbH (fictional): AI supplier-risk early warning in purchasing" },
-    framework: { title: "Framework", sub: "Four steps and six areas to move AI from pilot to routine use" },
-    assessment: { title: "Assessment", sub: "Enter or change the indicator values. Results update as you type." },
-    actions: { title: "Action plan", sub: "Every red or amber indicator turned into a ranked action" },
-  };
-
-  function kpi(label, colour, value, foot) {
-    return '<div class="panel kpi"><div class="label"><span class="dot ' + colour + '"></span>' + label + '</div><div class="value">' + value + '</div><div class="foot">' + foot + "</div></div>";
+  function trendChart(snaps, total) {
+    const W = 660, H = 190, L = 40, Rm = 40, T = 16, B = 40;
+    const n = snaps.length, x = (i) => L + (n === 1 ? (W - L - Rm) / 2 : i * (W - L - Rm) / (n - 1)), y = (v) => T + (total - v) * (H - T - B) / total;
+    let g = "";
+    [0, Math.round(total / 2), total].forEach((v) => {
+      g += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e1e4e8"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" font-size="10" text-anchor="end" fill="#5d6673">' + v + "</text>";
+    });
+    g += '<polyline fill="none" stroke="#3c9a34" stroke-width="2.4" points="' + snaps.map((s, i) => x(i).toFixed(1) + "," + y(s.counts.green).toFixed(1)).join(" ") + '"/>';
+    g += '<polyline fill="none" stroke="#d64545" stroke-width="2" stroke-dasharray="5 3" points="' + snaps.map((s, i) => x(i).toFixed(1) + "," + y(s.counts.red).toFixed(1)).join(" ") + '"/>';
+    snaps.forEach((s, i) => {
+      g += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(s.counts.green).toFixed(1) + '" r="3.4" fill="#3c9a34"/><circle cx="' + x(i).toFixed(1) + '" cy="' + y(s.counts.red).toFixed(1) + '" r="3" fill="#d64545"/>';
+      g += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 22) + '" font-size="10" text-anchor="middle" fill="#5d6673">' + esc(s.label) + '</text>';
+      g += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 9) + '" font-size="10" text-anchor="middle" font-weight="700" fill="' + (s.status === "integrated" ? "#1f6b1a" : s.status === "stalled" ? "#9b1c1c" : "#8a5300") + '">' + s.status + "</text>";
+    });
+    return '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Green and red indicators by month">' + g + "</svg>";
   }
 
+  // ---------- snapshots and demo history
+  function makeSnapshot(label, cur, extra) {
+    const res = cur.res, codes = active();
+    const counts = { green: 0, amber: 0, red: 0 };
+    codes.forEach((k) => counts[res.colours[k]]++);
+    return Object.assign({ label: label, caseKey: cur.key, status: res.status, counts: counts, areas: res.areas, total: codes.length,
+      values: Object.fromEntries(codes.map((k) => [k, res.indicators[k]])) }, extra || {});
+  }
+  function demoHistory() {
+    const A = D.deriveCase(dataset("a"), state.attrs.a, state.settings), B = D.deriveCase(dataset("b"), state.attrs.b, state.settings);
+    const out = [];
+    for (let m = 0; m < 6; m++) {
+      const t = m / 5, ind = {};
+      M.ALL.forEach((k, idx) => {
+        const a = A.indicators[k], b = B.indicators[k];
+        if (typeof a === "number" && typeof b === "number") ind[k] = a + (b - a) * t;
+        else ind[k] = t >= (((idx * 3) % 5) + 1) / 5 ? b : a;
+      });
+      const ra = Object.assign({}, A.rule_a, {
+        weeks_at_half: Math.round(A.rule_a.weeks_at_half + (B.rule_a.weeks_at_half - A.rule_a.weeks_at_half) * t),
+        project_team_needed: t < 0.6, decision_recorded: t >= 0.8,
+      });
+      const cur = { key: "a", c: { indicators: ind, rule_a: ra } };
+      cur.res = R.evaluate(cur.c, state.settings);
+      out.push(makeSnapshot("M" + (m + 1), cur, { demo: true }));
+    }
+    return out;
+  }
+
+  // ---------- pages
+  const PAGES = [
+    { id: "dashboard", n: 1, title: "Dashboard", sub: "Is the AI supplier-risk tool in routine use, and what should be fixed first?" },
+    { id: "start", n: 2, title: "Where to start", sub: "Step 1 Choose: rank purchasing activities and decide how much the AI decides alone" },
+    { id: "usecase", n: 3, title: "Use case", sub: "Rheinfeld Components GmbH (fictional): AI supplier-risk early warning in purchasing" },
+    { id: "framework", n: 4, title: "Framework", sub: "Four steps and six areas to move AI from pilot to routine use" },
+    { id: "data", n: 5, title: "Data import", sub: "Load the monthly SAP export and check supplier master data" },
+    { id: "assessment", n: 6, title: "Assessment", sub: "Step 2 Check: 18 indicators, measured from data or answered by the team" },
+    { id: "actions", n: 7, title: "Action plan", sub: "Step 3 Fix: every red or amber indicator turned into a ranked, owned action" },
+    { id: "evaluation", n: 8, title: "Expert evaluation", sub: "Record how an expert rates the framework (practical, complete, clear, useful, feasible)" },
+    { id: "settings", n: 9, title: "Settings", sub: "Thresholds, weights and effort: the framework v0 starting values, editable" },
+  ];
+
   function renderDashboard() {
-    const d = state.data, s = d.series, res = results(), I = d.indicators, col = res.colours;
-    const sum = (a) => a.reduce((x, y) => x + y, 0);
+    const cur = current(), d = cur.c, s = d.series, res = cur.res, I = res.indicators, col = res.colours;
     const pw = s.pilotWeeks;
     const pilotActed = sum(s.acted.slice(0, pw)), pilotAlerts = sum(s.alerts.slice(0, pw));
     const afterActed = sum(s.acted.slice(pw)), afterAlerts = sum(s.alerts.slice(pw));
-    const lastWau = s.wau[s.wau.length - 1];
-    const ch = res.checks, last8 = d.rule_a.weekly_active.slice(-8);
-    const weeksOk = last8.filter((w) => w >= d.rule_a.intended_users / 2).length;
+    const lastWau = s.wau[s.wau.length - 1], ra = res.ruleA, st = state.settings;
     const checkRow = (ok, title, detail) => '<li><span class="mark ' + (ok ? "pass" : "fail") + '">' + (ok ? "&#10003;" : "&#10007;") + "</span><div><strong>" + title + '</strong><div class="small muted">' + detail + "</div></div></li>";
+    const snaps = S.snapshots.list().filter((x) => x.caseKey === cur.key);
+    const critTotal = d.quality.criticalTotal;
+    const sh = (code) => (col[code] ? col[code] : "amber");
 
     view.innerHTML =
       banner(res) +
+      (res.issues.length ? '<div class="callout bad" style="margin-bottom:16px"><strong>' + res.issues.length + " value(s) are missing or invalid and count as red.</strong> " + res.issues.map((i) => i.code + ": " + esc(i.message)).join("; ") + ' <a href="#assessment">Fix them in the assessment</a>.</div>' : "") +
       '<div class="grid g5">' +
-        kpi("Alerts acted on", col.P1, I.P1 + "%", "After the pilot: " + afterActed + " of " + afterAlerts + " (pilot: " + pilotActed + " of " + pilotAlerts + ")") +
-        kpi("Days from alert to action", col.P2, I.P2, "Median, after the pilot. Target: 3 or fewer") +
-        kpi("Weekly active users", col.O2, lastWau + " of " + d.rule_a.intended_users, "Share of intended users: " + I.O2 + "%") +
-        kpi("Data feed without manual work", col.T1, I.T1 + "%", "Weeks the ERP feed ran on its own") +
-        kpi("Clean supplier master data", col.D1, I.D1 + "%", "Share of the 55 critical suppliers") +
+        kpi("Alerts acted on", sh("P1"), fmt("P1", I.P1), "After the pilot: " + afterActed + " of " + afterAlerts + " (pilot: " + pilotActed + " of " + pilotAlerts + ")") +
+        kpi("Days from alert to action", sh("P2"), fmt("P2", I.P2).replace(" days", ""), "Median days, after the pilot. Green: " + st.thresholds.P2.green + " or fewer") +
+        kpi("Weekly active users", sh("O2"), lastWau + " of " + d.intended_users, "Last 8 weeks average: " + fmt("O2", I.O2) + " of intended") +
+        kpi("Data feed without manual work", sh("T1"), fmt("T1", I.T1), "Weeks the ERP export ran on its own") +
+        kpi("Clean supplier master data", sh("D1"), fmt("D1", I.D1), "Of the " + critTotal + " critical suppliers (" + d.quality.failing.length + " need cleaning)") +
       "</div>" +
       '<div class="grid g-7-5" style="margin-top:16px">' +
         '<div class="grid">' +
           '<div class="panel"><h2>Alerts acted on per week</h2>' + actedChart(s) +
-            '<div class="chart-legend"><span><i style="background:#e8f0fb"></i>Pilot period</span><span><i style="background:#1f5fae"></i>Share acted on</span><span><i style="background:#3c9a34"></i>Target</span></div></div>' +
-          '<div class="panel"><h2>Weekly active users (of ' + d.rule_a.intended_users + ' intended)</h2>' + wauChart(s, d.rule_a.intended_users) +
+            '<div class="chart-legend"><span><i style="background:#e8f0fb"></i>Pilot period</span><span><i style="background:#9db8dc"></i>Weekly share</span><span><i style="background:#1f5fae"></i>Rolling 4-week share</span><span><i style="background:#3c9a34"></i>Green threshold</span></div></div>' +
+          '<div class="panel"><h2>Weekly active users (of ' + d.intended_users + ' intended)</h2>' + wauChart(s, d.intended_users) +
             '<div class="chart-legend"><span><i style="background:#1f5fae"></i>At or above half</span><span><i style="background:#d64545"></i>Below half</span></div></div>' +
         "</div>" +
         '<div class="grid" style="align-content:start">' +
           '<div class="panel"><h2>Integration test</h2><ul class="checks">' +
-            checkRow(ch.recurringUse, "Recurring use", weeksOk + " of the last 8 weeks at or above half the users; " + d.rule_a.alert_acted_share + "% of alerts acted on") +
-            checkRow(ch.connected, "Connected to the data", "Data feed without manual work: " + d.rule_a.t1 + "% of weeks (needs 90%)") +
-            checkRow(ch.namedOwner, "Named business owner", ch.namedOwner ? "An owner is named" : "Nobody owns the tool since the pilot") +
-            checkRow(ch.independent, "Runs without the project team", ch.independent ? "No key task depends on the pilot team" : "Key tasks still depend on the pilot team") +
+            checkRow(res.checks.recurringUse, "Recurring use", ra.weeks_at_half + " of the last " + st.ruleA.windowWeeks + " weeks at or above half the users (needs " + st.ruleA.minWeeksAtHalf + "); " + fmt("P1", ra.alert_acted_share) + " of alerts acted on (needs " + st.ruleA.minActedShare + "%)") +
+            checkRow(res.checks.connected, "Connected to the data", "Data feed without manual work: " + fmt("T1", ra.t1) + " (needs " + st.ruleA.minConnected + "%)") +
+            checkRow(res.checks.namedOwner, "Named business owner", res.checks.namedOwner ? "An owner is named" : "Nobody owns the tool since the pilot") +
+            checkRow(res.checks.independent, "Runs without the project team", res.checks.independent ? "No key task depends on the pilot team" : "Key tasks still depend on the pilot team") +
           "</ul></div>" +
           '<div class="panel"><h2>Six areas</h2>' + areaTiles(res, false) + "</div>" +
         "</div>" +
       "</div>" +
       '<div class="grid g-7-5" style="margin-top:16px">' +
-        '<div class="panel"><h2>Fix first</h2>' + fixList(res.fixFirst, 3) + '<p class="small" style="margin-top:8px"><a href="#actions">See the full action plan</a></p></div>' +
+        '<div class="panel"><h2>Fix first</h2>' + fixList(res.fixFirst, 3) + '<p class="small" style="margin-top:8px"><a href="#actions">See the full action plan with owners and due dates</a></p></div>' +
         '<div class="panel"><h2>Data feed by week</h2><p class="small muted">Green: the ERP export ran. Red: it was skipped.</p>' + feedStrip(s) +
-          '<table class="t" style="margin-top:12px"><tr><th>Period</th><th>Weeks the feed ran</th></tr><tr><td>Pilot (16 weeks)</td><td>' + sum(s.feed.slice(0, pw)) + ' of 16</td></tr><tr><td>After the pilot (24 weeks)</td><td>' + sum(s.feed.slice(pw)) + ' of 24</td></tr></table></div>' +
-      "</div>";
+          '<table class="t" style="margin-top:12px"><tr><th>Period</th><th>Weeks the feed ran</th></tr><tr><td>Pilot (' + pw + ' weeks)</td><td>' + sum(s.feed.slice(0, pw)) + " of " + pw + "</td></tr><tr><td>After the pilot (" + (s.feed.length - pw) + ' weeks)</td><td>' + sum(s.feed.slice(pw)) + " of " + (s.feed.length - pw) + "</td></tr></table></div>" +
+      "</div>" +
+      '<div class="panel" style="margin-top:16px"><h2>Monthly trend</h2>' +
+        (snaps.length
+          ? trendChart(snaps, snaps[0].total) + '<div class="chart-legend"><span><i style="background:#3c9a34"></i>Green indicators</span><span><i style="background:#d64545"></i>Red indicators</span></div>' +
+            (snaps.some((x) => x.demo) ? '<p class="small muted">Months marked as demo history are generated for illustration, moving from Case A towards Case B. They are not real measurements.</p>' : "")
+          : '<p class="muted">No monthly snapshots saved yet. Save one each month to see the trend, or load an illustrative six-month history.</p>') +
+        '<div class="toolbar" style="margin:10px 0 0"><button class="btn primary" id="saveSnap">Save this month\'s snapshot</button>' +
+        (cur.key === "a" ? '<button class="btn" id="demoHist">Load demo history (6 months)</button>' : "") +
+        (snaps.length ? '<button class="btn" id="clearHist">Clear history</button>' : "") +
+        '<span class="small muted">Saved in this browser. Export and import it under Settings.</span></div></div>';
+
+    document.getElementById("saveSnap").onclick = () => {
+      const label = "M" + (S.snapshots.list().filter((x) => x.caseKey === cur.key).length + 1);
+      S.snapshots.add(makeSnapshot(label, cur)); render();
+    };
+    const dh = document.getElementById("demoHist");
+    if (dh) dh.onclick = () => { S.snapshots.replaceAll(S.snapshots.list().filter((x) => x.caseKey !== "a").concat(demoHistory().map((x, i) => Object.assign({ id: "demo-" + i, savedAt: "" }, x)))); render(); };
+    const ch = document.getElementById("clearHist");
+    if (ch) ch.onclick = () => { S.snapshots.replaceAll(S.snapshots.list().filter((x) => x.caseKey !== cur.key)); render(); };
+  }
+
+  function renderStart() {
+    const cur = current(), rows = R.activityFit(state.activities, cur.res.colours.D1);
+    const sel = (id, f, v) => '<select class="small" data-act="' + id + '" data-f="' + f + '">' + [1, 2, 3, 4, 5].map((n) => "<option" + (n === v ? " selected" : "") + ">" + n + "</option>").join("") + "</select>";
+    const byId = Object.fromEntries(state.activities.map((a) => [a.id, a]));
+    view.innerHTML =
+      '<div class="callout info" style="margin-bottom:16px">Step 1 of the framework. Score each purchasing activity from 1 to 5 on <strong>value (V)</strong>, <strong>data readiness (D)</strong>, <strong>skills (K)</strong> and <strong>complexity (C)</strong>. Ease E = (D + K + (6 &minus; C)) / 3 and fit F = V &times; E. The scores below are illustrative; the purchasing team scores its own activities.</div>' +
+      '<div class="panel"><table class="t"><tr><th>Rank</th><th>Activity</th><th>V</th><th>D</th><th>K</th><th>C</th><th>Ease E</th><th>Fit F</th><th>Suggested AI role</th></tr>' +
+      rows.map((r, i) => "<tr><td>" + (i + 1) + "</td><td>" + (i === 0 ? "<strong>" + esc(r.name) + '</strong> <span class="pill top">start here</span>' : esc(r.name)) + "</td><td>" + sel(r.id, "V", byId[r.id].V) + "</td><td>" + sel(r.id, "D", byId[r.id].D) + "</td><td>" + sel(r.id, "K", byId[r.id].K) + "</td><td>" + sel(r.id, "C", byId[r.id].C) + "</td><td>" + r.E.toFixed(1) + "</td><td><strong>" + r.F.toFixed(1) + "</strong></td><td>" + esc(r.role) + "</td></tr>").join("") +
+      '</table></div>' +
+      '<div class="grid g2" style="margin-top:16px"><div class="panel"><h2>How the AI role is chosen</h2><p><strong>Assist</strong> when a wrong answer has serious consequences (for example contract clauses on tariffs): the AI only gives information and a person decides.</p><p><strong>Augment</strong> when the AI proposes and a buyer decides (most activities).</p><p><strong>Automate</strong> only for low-consequence work and only when the data check (D1) is green. Today D1 is <span class="pill ' + cur.res.colours.D1 + '">' + LABEL[cur.res.colours.D1] + "</span>.</p></div>" +
+      '<div class="panel"><h2>Why supplier-risk monitoring</h2><p>It scores highest because the value is high (late warning on delays from China) while the data and skills are partly ready. The use case in this app follows this activity.</p><p class="small muted">The scoring scale and the formula are the researcher\'s own v0 design, to be reviewed by the experts.</p></div></div>';
+    view.querySelectorAll("[data-act]").forEach((el) => el.addEventListener("change", () => {
+      byId[el.dataset.act][el.dataset.f] = parseInt(el.value, 10); render();
+    }));
   }
 
   function renderUseCase() {
-    const s = state.data.series;
+    const cur = current(), ds = cur.ds, pw = cur.c.pilot_weeks;
+    const med = (rows) => R.median(rows.filter((a) => a.acted && a.days !== null).map((a) => a.days));
+    const stat = (rows) => { const a = rows.length, b = rows.filter((x) => x.acted).length; return b + " of " + a + " (" + (a ? Math.round(100 * b / a) : 0) + "%)"; };
+    const pilotA = ds.alerts.filter((a) => a.week <= pw), afterA = ds.alerts.filter((a) => a.week > pw);
+    const pu = ds.usage.filter((u) => u.week <= pw), au = ds.usage.filter((u) => u.week > pw);
+    const avg = (arr) => (arr.length ? (sum(arr.map((u) => u.active_users)) / arr.length).toFixed(1) : "n/a");
+    const feed = (arr) => sum(arr.map((u) => u.feed_ok)) + " of " + arr.length + " weeks";
+    const cm = (v) => (v === null ? "n/a" : v);
     view.innerHTML =
       '<div class="grid g2">' +
         '<div class="panel"><h2>Company profile</h2><table class="t">' +
@@ -201,17 +302,16 @@
           "<tr><th>Size</th><td>180 employees, EUR 38 million turnover (an SME)</td></tr>" +
           "<tr><th>Products</th><td>Machined aluminium housings and electronic sub-assemblies for electric-drive modules</td></tr>" +
           "<tr><th>Customers</th><td>German tier-1 suppliers and one car-maker plant (about 85% of sales)</td></tr>" +
-          "<tr><th>Suppliers</th><td>About 400 active; 55 critical, of which 18 in China; 14 single-source</td></tr>" +
+          "<tr><th>Suppliers</th><td>About 400 active; " + cur.c.quality.criticalTotal + " critical, of which " + ds.suppliers.filter((s) => s.critical && s.country === "CN").length + " in China; " + ds.suppliers.filter((s) => s.critical && s.sole_source).length + " single-source</td></tr>" +
           "<tr><th>Department</th><td>Purchasing: 5 people, EUR 24 million annual spend</td></tr>" +
           "<tr><th>Systems</th><td>Mid-size ERP for orders and deliveries; spreadsheets for supplier evaluation</td></tr>" +
         "</table></div>" +
-        '<div class="panel"><h2>The AI solution</h2><p>A supplier-risk early-warning tool gives each of the 55 critical suppliers a weekly risk score from 0 to 100 and alerts buyers when risk rises, with the top reasons behind the score.</p>' +
+        '<div class="panel"><h2>The AI solution</h2><p>A supplier-risk early-warning tool gives each critical supplier a weekly risk score from 0 to 100 and alerts buyers when risk rises, with the top reasons behind the score.</p>' +
           '<p><span class="tag">Machine learning on delivery data</span><span class="tag">Language AI on news</span><span class="tag">Subscription (SaaS)</span></p>' +
           '<p><strong>The AI proposes; a buyer always decides.</strong> The tool never changes orders or suppliers on its own.</p>' +
           '<h3 style="margin-top:12px">Process in focus</h3><p class="muted">Critical-supplier risk monitoring. Today it is manual: delays are seen only when a delivery is late, news arrives informally, and risk is reviewed once a year in a spreadsheet.</p></div>' +
       "</div>" +
-      '<h2 class="section-title">Pain points</h2>' +
-      '<div class="grid g3">' +
+      '<h2 class="section-title">Pain points</h2><div class="grid g3">' +
         [["Late warning on delays", "Parts from China take 6 to 10 weeks; delays are seen only when the shipment is already late.", "Express freight, rescheduled production, risk of line stoppage"],
          ["No view of dependencies", "The team cannot quickly see which parts depend on which supplier or region.", "Slow answers to customers in a supply crisis"],
          ["Risk judged by experience", "No structured early-warning signals; news about suppliers reaches purchasing late.", "Important risks are missed or noticed late"],
@@ -219,10 +319,8 @@
          ["Stock as a safety net", "Extra inventory is held because risk is not visible.", "Cash tied up in stock"]]
           .map((p) => '<div class="panel"><h3>' + p[0] + "</h3><p>" + p[1] + '</p><p class="small muted">Impact: ' + p[2] + "</p></div>").join("") +
       "</div>" +
-      '<h2 class="section-title">How the AI fits into the process</h2>' +
-      '<div class="panel">' + flowSvg() + "</div>" +
-      '<h2 class="section-title">Users and beneficiaries</h2>' +
-      '<div class="grid g4">' +
+      '<h2 class="section-title">How the AI fits into the process</h2><div class="panel">' + flowSvg() + "</div>" +
+      '<h2 class="section-title">Users and beneficiaries</h2><div class="grid g4">' +
         [["A", "Anna", "Strategic buyer (2 people)", "Daily", "Reads alerts, checks reasons, contacts suppliers, starts second-source searches.", "An unexplained score second-guesses her experience."],
          ["J", "Jonas", "Operational buyer (1)", "Weekly", "Checks open orders flagged at risk and chases confirmations.", "Needs alerts inside the tools he already uses."],
          ["M", "Mehmet", "Supply-chain planner (1)", "Weekly", "Raises or lowers safety stock for flagged parts.", "Needs reliable data feeds."],
@@ -231,17 +329,16 @@
             '<p style="margin-top:10px">' + u[4] + '</p><p class="small muted"><strong>Concern:</strong> ' + u[5] + "</p></div>").join("") +
       "</div>" +
       '<p class="small muted" style="margin-top:8px">Beneficiaries who do not use the tool: production planning (fewer line stoppages), finance (less cash in stock), management (fewer surprises), customers (evidence of risk monitoring). Persona names are illustrative.</p>' +
-      '<h2 class="section-title">What happened in the pilot</h2>' +
-      '<div class="panel"><table class="t"><tr><th>Measure</th><th>Pilot (16 weeks)</th><th>After the pilot (24 weeks)</th><th>Target for routine use</th></tr>' +
-        "<tr><td>Alerts acted on</td><td>34 of 42 (81%)</td><td>9 of 54 (17%)</td><td>80% or more</td></tr>" +
-        "<tr><td>Median days from alert to action</td><td>3</td><td>10</td><td>3 or fewer</td></tr>" +
-        "<tr><td>Weekly active users (of 5)</td><td>5</td><td>1</td><td>4 or more</td></tr>" +
-        "<tr><td>Weekly ERP data feed completed</td><td>13 of 16 weeks</td><td>8 of 24 weeks</td><td>Every week</td></tr>" +
-        "<tr><td>Named business owner</td><td>Planner (part-time)</td><td>None</td><td>Named owner</td></tr>" +
-        "<tr><td>Decision after the pilot</td><td>n/a</td><td>None taken</td><td>Scale, extend or stop</td></tr></table>" +
-        '<p class="small muted" style="margin-top:10px">The pilot flagged rising lead times at a Chinese casting supplier five weeks before a late shipment. Its value was not measured in money. Figures describe the stalled case (Case A). Case B uses the same company with a healthy rollout.</p></div>' +
+      '<h2 class="section-title">What happened in the pilot (' + esc(state.files[cur.key].name) + ")</h2>" +
+      '<div class="panel"><table class="t"><tr><th>Measure</th><th>Pilot (' + pw + ' weeks)</th><th>After the pilot (' + au.length + ' weeks)</th><th>Target for routine use</th></tr>' +
+        "<tr><td>Alerts acted on</td><td>" + stat(pilotA) + "</td><td>" + stat(afterA) + "</td><td>" + state.settings.thresholds.P1.green + "% or more</td></tr>" +
+        "<tr><td>Median days from alert to action</td><td>" + cm(med(pilotA)) + "</td><td>" + cm(med(afterA)) + "</td><td>" + state.settings.thresholds.P2.green + " or fewer</td></tr>" +
+        "<tr><td>Average weekly active users (of " + cur.c.intended_users + ")</td><td>" + avg(pu) + "</td><td>" + avg(au) + "</td><td>at least " + (cur.c.intended_users * state.settings.thresholds.O2.green / 100).toFixed(1) + "</td></tr>" +
+        "<tr><td>Weekly ERP data feed completed</td><td>" + feed(pu) + "</td><td>" + feed(au) + "</td><td>Every week</td></tr>" +
+      "</table>" +
+      '<p class="small muted" style="margin-top:10px">These figures are computed from the imported CSV files. The pilot flagged rising lead times at a Chinese casting supplier five weeks before a late shipment. Its value was not measured in money.</p></div>' +
       '<h2 class="section-title">For evaluators: why the pilot stalled</h2>' +
-      '<div class="panel"><p class="muted">Hidden on purpose. Evaluators first try to find the causes with the framework.</p>' +
+      '<div class="panel"><p class="muted">Hidden on purpose. Evaluators first try to find the causes with the framework (Case A).</p>' +
         '<button class="btn" id="causesBtn">Show the hidden causes</button><div id="causes" hidden style="margin-top:12px"><table class="t">' +
         [["Technological", "No live ERP link; someone exports a file each week. Alerts arrive by email, outside the buyers' daily screen."],
          ["Data", "16 of 55 critical suppliers have duplicate or incomplete master data. No data owner; no record of sub-suppliers for Chinese parts."],
@@ -251,13 +348,11 @@
          ["Environmental", "Customers want transparency (enabler). Chinese suppliers reluctant to share data. Small tool vendor."]]
           .map((r) => "<tr><th>" + r[0] + "</th><td>" + esc(r[1]) + "</td></tr>").join("") +
         '</table><p class="small muted" style="margin-top:8px">Expected diagnosis: no owner, the alert not in the weekly routine, poor master data.</p></div></div>';
-
     document.getElementById("causesBtn").addEventListener("click", (e) => {
       const box = document.getElementById("causes");
       box.hidden = !box.hidden;
       e.target.textContent = box.hidden ? "Show the hidden causes" : "Hide the hidden causes";
     });
-    void s;
   }
 
   function flowSvg() {
@@ -277,143 +372,269 @@
   }
 
   function renderFramework() {
-    const res = results();
-    const red = R.AREAS.filter((a) => res.areas[a] !== "green");
+    const cur = current(), res = cur.res, st = state.settings;
+    const attention = M.AREAS.filter((a) => res.areas[a] !== "green");
     view.innerHTML =
       '<div class="steps">' +
         [["Step 1", "Choose", "Pick the purchasing activity to start with and how much the AI decides alone: automate, augment or assist."],
-         ["Step 2", "Check", "Rate the six areas with 18 indicators. Each turns red, amber or green."],
+         ["Step 2", "Check", "Rate the six areas with " + active().length + " indicators. Each turns red, amber or green."],
          ["Step 3", "Fix", "Turn every red or amber indicator into a standard action and do the highest priority first."],
          ["Step 4", "Confirm", "Run the four-part integration test each month until the tool is in routine use."]]
           .map((s) => '<div class="step"><div class="k">' + s[0] + '</div><div class="h">' + s[1] + "</div><div>" + s[2] + "</div></div>").join("") +
       "</div>" +
-      '<h2 class="section-title">Step 2: six areas and their indicators</h2>' +
-      '<div class="grid g3">' + R.AREAS.map((a) =>
-        '<div class="panel"><h3>' + a + '</h3><p class="small muted">' + AREA_DESC[a] + '</p><table class="t">' +
-        codesOf(a).map((k) => "<tr><td style=\"width:38px\"><strong>" + k + "</strong></td><td>" + esc(IND[k].label) + (THRESH[k] ? '<div class="small muted">' + THRESH[k] + "</div>" : '<div class="small muted">' + IND[k].opts.join(" / ") + "</div>") + "</td></tr>").join("") +
-        "</table></div>").join("") + "</div>" +
-      '<h2 class="section-title">The three rules</h2>' +
-      '<div class="grid g3">' +
-        '<div class="panel"><h3>Rule A: status</h3><p><strong>Integrated</strong> if all four checks pass: recurring use (half the users in 6 of the last 8 weeks, and 50%+ of alerts acted on), a connected data feed (90%+), a named owner, and no dependence on the project team.</p><p><strong>Stalled</strong> if the planned end has passed with no decision. Otherwise still a <strong>pilot</strong>.</p></div>' +
+      '<h2 class="section-title">Step 2: six areas, their indicators, evidence and how to measure</h2>' +
+      M.AREAS.map((a) =>
+        '<div class="panel" style="margin-bottom:12px"><h3>' + a + ' <span class="small muted">&middot; ' + esc(M.AREA_DESC[a]) + '</span></h3><table class="t"><tr><th style="width:40px">Code</th><th>Indicator and thresholds</th><th style="width:27%">Literature basis</th><th style="width:27%">Where to find it (SAP and others)</th></tr>' +
+        M.INDICATORS.filter((i) => i.area === a).map((i) => {
+          const on = active().includes(i.code);
+          return '<tr style="' + (on ? "" : "opacity:.45") + '"><td><strong>' + i.code + "</strong></td><td>" + esc(i.label) + (i.measured ? ' <span class="tag measured">measured</span>' : "") + (i.core ? ' <span class="tag">core</span>' : "") +
+            '<div class="small muted">' + esc(i.help) + '</div><div class="small muted">' + esc(thresholdText(i.code)) + "</div></td><td class=\"small\">" + esc(i.lit) + '</td><td class="small">' + esc(i.sap) + "</td></tr>";
+        }).join("") + "</table></div>").join("") +
+      '<p class="small muted">Literature references follow the framework specification and must be checked against the thesis reference list. SAP table names are unverified and need review by an SAP consultant. Dimmed rows are outside the current core set (see Settings).</p>' +
+      '<h2 class="section-title">The three rules</h2><div class="grid g3">' +
+        '<div class="panel"><h3>Rule A: status</h3><p><strong>Integrated</strong> if all four checks pass: recurring use (half the users in ' + st.ruleA.minWeeksAtHalf + " of the last " + st.ruleA.windowWeeks + " weeks, and " + st.ruleA.minActedShare + "%+ of alerts acted on), a connected data feed (" + st.ruleA.minConnected + '%+), a named owner, and no dependence on the project team.</p><p><strong>Stalled</strong> if the planned end has passed with no decision. Otherwise still a <strong>pilot</strong>.</p></div>' +
         '<div class="panel"><h3>Rule B: area colour</h3><p>An area is red if any of its indicators is red, amber if any is amber, and green otherwise. Yes counts green, no counts red.</p></div>' +
-        '<div class="panel"><h3>Rule C: fix first</h3><p>Priority = severity (red 2, amber 1) &times; area role (0 to 3) &divide; effort (1 to 3). Shared actions are merged. The top three form the fix-first list.</p><p class="small muted">Open point: under these rules owner, training and weekly-meeting actions outrank clean master data in Case A.</p></div>' +
+        '<div class="panel"><h3>Rule C: fix first</h3><p>Priority = severity (red 2, amber 1) &times; area role (0 to 3) &divide; effort (1 to 3). Shared actions are merged. The top three form the fix-first list.</p><p class="small muted">Open point for the supervisor: as written, owner, training and weekly-meeting actions outrank clean master data in Case A. Settings offers an alternative (best action per area).</p></div>' +
       "</div>" +
-      '<h2 class="section-title">The framework applied to ' + esc(state.data.name) + "</h2>" +
+      '<h2 class="section-title">The framework applied to ' + esc(state.files[cur.key].name) + "</h2>" +
       '<div class="panel"><table class="t"><tr><th style="width:130px">Step</th><th>Result for this case</th></tr>' +
         "<tr><td>Choose</td><td>Critical-supplier risk monitoring. Augment: the AI proposes and a buyer decides.</td></tr>" +
-        "<tr><td>Check</td><td>" + (red.length ? red.map((a) => '<span class="pill ' + res.areas[a] + '">' + a + "</span>").join(" ") + " need attention" : "All six areas are green") + "</td></tr>" +
+        "<tr><td>Check</td><td>" + (attention.length ? attention.map((a) => '<span class="pill ' + res.areas[a] + '">' + a + "</span>").join(" ") + " need attention" : "All six areas are green") + "</td></tr>" +
         "<tr><td>Fix</td><td>" + (res.fixFirst.length ? res.fixFirst.map((a) => esc(a.action)).join("; ") : "No action: monitor") + "</td></tr>" +
         "<tr><td>Confirm</td><td>" + STATUS[res.status].big + "</td></tr></table></div>";
   }
 
-  function renderAssessment() {
-    const d = state.data;
-    const field = (k) => {
-      const m = IND[k], v = d.indicators[k];
-      const input = m.type === "num"
-        ? '<input type="number" step="0.1" min="0" data-ind="' + k + '" value="' + esc(v) + '">'
-        : '<select data-ind="' + k + '">' + m.opts.map((o) => "<option" + (o === v ? " selected" : "") + ">" + o + "</option>").join("") + "</select>";
-      return '<div class="field"><label>' + k + " &middot; " + esc(m.label) + (m.unit ? " (" + m.unit + ")" : "") + '</label><div class="row">' + input + '<span class="dot" data-dot="' + k + '"></span></div></div>';
-    };
-    const yn = (attr, val, label) => '<div class="field"><label>' + label + '</label><select data-set="' + attr + '"><option value="true"' + (val ? " selected" : "") + '>yes</option><option value="false"' + (!val ? " selected" : "") + ">no</option></select></div>";
+  // ---------- data import
+  function renderData() {
+    const cur = current(), q = cur.c.quality, ds = cur.ds;
+    const label = (k, t) => '<button data-case="' + k + '"' + (state.caseKey === k ? ' class="btn primary"' : ' class="btn"') + ">" + t + "</button>";
     view.innerHTML =
-      '<div class="sumbar" id="sumbar"></div>' +
-      '<div class="grid g3">' + R.AREAS.map((a) =>
-        '<div class="panel"><h2>' + a + '</h2><div class="grid" style="gap:10px">' + codesOf(a).map(field).join("") + "</div></div>").join("") + "</div>" +
-      '<div class="grid g2" style="margin-top:16px">' +
-        '<div class="panel"><h2>Initiative settings</h2><div class="form-grid">' +
-          '<div class="field"><label>Intended users</label><input type="number" min="1" data-set="intended_users" value="' + d.rule_a.intended_users + '"></div>' +
-          yn("project_team_needed", d.rule_a.project_team_needed, "Project team still needed") +
-          yn("planned_end_passed", d.rule_a.planned_end_passed, "Planned pilot end has passed") +
-          yn("decision_recorded", d.rule_a.decision_recorded, "Decision recorded (scale, extend, stop)") +
-        '</div><h3 style="margin-top:14px">Weekly active users, last 8 weeks</h3><div class="form-grid" style="grid-template-columns:repeat(4,1fr)">' +
-          d.rule_a.weekly_active.map((w, i) => '<div class="field"><label>Week ' + (i + 1) + '</label><input type="number" min="0" data-week="' + i + '" value="' + w + '"></div>').join("") +
-        '</div><p class="small muted" style="margin-top:8px">The owner check uses O1. The feed and alert checks use T1 and P1.</p></div>' +
-        '<div class="panel"><h2>Area roles (0 to 3)</h2><p class="small muted">How much each area contributed to the problem. Used to rank the fix-first list.</p><div class="form-grid">' +
-          R.AREAS.map((a) => '<div class="field"><label>' + a + '</label><select data-role="' + a + '">' + [0, 1, 2, 3].map((v) => "<option" + (v === d.roles[a] ? " selected" : "") + ">" + v + "</option>").join("") + "</select></div>").join("") +
-        "</div></div>" +
-      "</div>";
-
-    view.querySelectorAll("[data-ind]").forEach((el) => el.addEventListener("input", () => {
-      const k = el.dataset.ind;
-      d.indicators[k] = IND[k].type === "num" ? (parseFloat(el.value) || 0) : el.value;
-      syncRuleA(); updateSumbar();
-    }));
-    view.querySelectorAll("[data-set]").forEach((el) => el.addEventListener("input", () => {
-      const k = el.dataset.set;
-      d.rule_a[k] = k === "intended_users" ? (parseInt(el.value, 10) || 1) : el.value === "true";
-      updateSumbar();
-    }));
-    view.querySelectorAll("[data-week]").forEach((el) => el.addEventListener("input", () => {
-      d.rule_a.weekly_active[+el.dataset.week] = parseInt(el.value, 10) || 0;
-      updateSumbar();
-    }));
-    view.querySelectorAll("[data-role]").forEach((el) => el.addEventListener("input", () => {
-      d.roles = Object.assign({}, d.roles, { [el.dataset.role]: parseInt(el.value, 10) });
-      updateSumbar();
-    }));
-    updateSumbar();
-  }
-
-  function syncRuleA() {
-    const d = state.data;
-    d.rule_a.t1 = d.indicators.T1;
-    d.rule_a.alert_acted_share = d.indicators.P1;
-    d.rule_a.owner_named = d.indicators.O1 === "yes";
-  }
-
-  function updateSumbar() {
-    const res = results();
-    const bar = document.getElementById("sumbar");
-    if (!bar) return;
-    const pillCls = res.status === "integrated" ? "green" : res.status === "stalled" ? "red" : "amber";
-    bar.innerHTML = "<strong>Result:</strong>" + '<span class="pill ' + pillCls + '">' + STATUS[res.status].big + "</span>" +
-      R.AREAS.map((a) => '<span class="pill ' + res.areas[a] + '">' + a + "</span>").join("") +
-      '<span class="small muted" style="margin-left:auto">Top action: ' + (res.fixFirst[0] ? esc(res.fixFirst[0].action) : "none") + "</span>";
-    view.querySelectorAll("[data-dot]").forEach((el) => { el.className = "dot " + res.colours[el.dataset.dot]; });
-  }
-
-  function renderActions() {
-    const res = results();
-    view.innerHTML =
-      '<div class="grid g-8-4"><div class="panel"><h2>Ranked actions for ' + esc(state.data.name) + "</h2>" +
-      (res.allActions.length
-        ? '<table class="t"><tr><th>#</th><th style="min-width:280px">Action</th><th>Area</th><th>From</th><th>Priority</th><th>Effort</th><th>Owner</th><th>Due</th></tr>' +
-          res.allActions.map((a, i) => "<tr><td>" + (i + 1) + "</td><td><strong>" + esc(a.action) + "</strong>" + (i < 3 ? ' <span class="pill top">Fix first</span>' : "") +
-            '</td><td><span class="pill ' + res.areas[a.area] + '">' + a.area + "</span></td><td>" + a.indicators.join(", ") + "</td><td>" + a.priority.toFixed(1) + "</td><td>" + a.effort +
-            '</td><td class="muted">to assign</td><td class="muted">to assign</td></tr>').join("") + "</table>"
-        : '<p class="muted">No red or amber indicators. No action needed.</p>') +
+      '<div class="callout info" style="margin-bottom:16px">The tool needs <strong>three small CSV files per month</strong>, exported from SAP (S/4HANA or Business One) or any ERP. Five of the eighteen indicators (T1, D1, O2, P1, P2) are then <strong>calculated</strong>, not typed. The other thirteen are short answers by the team.</div>' +
+      '<div class="grid g2">' +
+        '<div class="panel"><h2>Data source</h2><div class="toolbar">' + label("a", "Sample: Case A (stalled)") + label("b", "Sample: Case B (healthy)") + (state.files.custom ? label("custom", "My uploaded data") : "") + "</div>" +
+          '<h3 style="margin-top:8px">Upload your own files</h3>' +
+          '<div class="form-grid" style="grid-template-columns:1fr"><div class="field"><label>suppliers.csv</label><input type="file" accept=".csv" id="f_suppliers"></div><div class="field"><label>usage.csv</label><input type="file" accept=".csv" id="f_usage"></div><div class="field"><label>alerts.csv</label><input type="file" accept=".csv" id="f_alerts"></div></div>' +
+          '<div class="toolbar" style="margin-top:10px"><button class="btn primary" id="useUpload">Use these files</button><span class="small muted">Files are read in your browser only. Nothing is uploaded anywhere.</span></div>' +
+          (state.importError ? '<div class="callout bad" style="margin-top:10px">' + esc(state.importError) + "</div>" : "") +
+          (state.importMsg ? '<div class="ok-note" style="margin-top:8px">' + esc(state.importMsg) + "</div>" : "") +
+        "</div>" +
+        '<div class="panel"><h2>Expected file layout</h2><table class="t"><tr><th>File</th><th>Columns</th><th>SAP source (to be validated)</th></tr>' +
+          "<tr><td>suppliers.csv</td><td>vendor_id, name, country, tax_id, critical (0/1), sole_source (0/1)</td><td>Vendor master LFA1/LFB1; Business One OCRD</td></tr>" +
+          "<tr><td>usage.csv</td><td>week, active_users, feed_ok (0/1)</td><td>Fiori usage analytics; job schedule log</td></tr>" +
+          "<tr><td>alerts.csv</td><td>week, vendor_id, acted (0/1), days_to_action</td><td>Tool alert log joined to purchasing document changes</td></tr></table>" +
+          '<p class="small muted" style="margin-top:8px">Critical suppliers are marked by purchasing (for example by spend or sole-source status). See docs/sap_mapping.md in the repository.</p></div>' +
       "</div>" +
-      '<div class="grid" style="align-content:start">' +
-        '<div class="panel"><h2>How the ranking works</h2><p>Priority = severity (red 2, amber 1) &times; area role (0 to 3) &divide; effort (1 to 3). Ties go to the lower effort, then to the area order: technological, data, organisational, process, governance, environmental.</p></div>' +
-        '<div class="callout"><strong>Open point for the supervisor.</strong> In Case A the framework spec expected "clean master data" in the top three. Under the rules as written it ranks lower, because organisational and process actions score 6.0 with effort 1. Options: one action per area, change the example, or drop the role factor.</div>' +
-        '<div class="panel"><h2>How to use the plan</h2><p>Take the fix-first actions to the weekly purchasing meeting, name an owner and a due date for each, and repeat the assessment monthly until the dashboard shows the tool as integrated.</p></div>' +
-      "</div></div>";
+      (ds.warnings.length ? '<div class="callout" style="margin-top:16px"><strong>' + ds.warnings.length + " warning(s):</strong> " + ds.warnings.slice(0, 5).map(esc).join("; ") + "</div>" : "") +
+      '<div class="grid g-8-4" style="margin-top:16px"><div class="panel"><h2>Supplier master-data check (critical suppliers)</h2>' +
+        '<p>' + q.criticalClean + " of " + q.criticalTotal + " critical suppliers are clean (<strong>D1 = " + fmt("D1", cur.c.measured.D1) + "</strong>). A supplier fails if the tax ID is missing, shared with another vendor, or the name duplicates another vendor.</p>" +
+        (q.failing.length ? '<div class="scroll"><table class="t"><tr><th>Vendor</th><th>Name</th><th>Country</th><th>Problem</th></tr>' + q.failing.map((f) => "<tr><td>" + esc(f.vendor_id) + "</td><td>" + esc(f.name) + "</td><td>" + esc(f.country) + "</td><td>" + esc(f.reasons.join("; ")) + "</td></tr>").join("") + "</table></div>" : '<p class="ok-note">No problems found.</p>') +
+      '</div><div class="panel"><h2>What was read</h2><table class="t"><tr><th>Suppliers</th><td>' + ds.suppliers.length + "</td></tr><tr><th>Weeks of usage</th><td>" + ds.usage.length + "</td></tr><tr><th>Alerts</th><td>" + ds.alerts.length + "</td></tr><tr><th>Pilot weeks</th><td>" + cur.c.pilot_weeks + '</td></tr></table><p class="small muted" style="margin-top:8px">Indicators use the weeks after the pilot, because routine use is what the framework tests.</p></div></div>';
+
+    view.querySelectorAll("[data-case]").forEach((b) => (b.onclick = () => setCase(b.dataset.case)));
+    document.getElementById("useUpload").onclick = async () => {
+      const read = (id) => { const f = document.getElementById(id).files[0]; return f ? f.text() : Promise.resolve(null); };
+      const [sup, use, alr] = await Promise.all([read("f_suppliers"), read("f_usage"), read("f_alerts")]);
+      if (!sup || !use || !alr) { state.importError = "Choose all three files first."; state.importMsg = null; render(); return; }
+      try {
+        const files = { suppliers: sup, usage: use, alerts: alr };
+        state.ds.custom = D.buildDataset(files);
+        state.files.custom = { name: "My uploaded data", short: "My data", files: files };
+        state.attrs.custom = state.attrs.custom || defaultAttrs(state.ds.custom);
+        state.importError = null; state.importMsg = "Loaded " + state.ds.custom.suppliers.length + " suppliers, " + state.ds.custom.usage.length + " weeks, " + state.ds.custom.alerts.length + " alerts. Answer the yes/no questions in the assessment.";
+        state.caseKey = "custom"; state.useManual = false; state.manual = null;
+      } catch (e) { state.importError = e.message; state.importMsg = null; }
+      render();
+    };
+  }
+  function defaultAttrs(ds) {
+    const ind = {};
+    M.INDICATORS.filter((i) => i.type === "sel").forEach((i) => { ind[i.code] = i.opts.includes("no") ? "no" : i.opts.includes("none") ? "none" : "medium"; });
+    return { name: "My uploaded data", pilot_weeks: Math.min(16, Math.floor(ds.usage.length / 2)), intended_users: 5, project_team_needed: true, planned_end_passed: true, decision_recorded: false, indicators: ind };
   }
 
-  // ---------- routing
+  // ---------- assessment
+  function renderAssessment() {
+    const cur = current(), res = cur.res, a = state.attrs[cur.key], c = cur.c, st = state.settings;
+    const passed = Object.values(res.checks).filter(Boolean).length;
+    const field = (k) => {
+      const m = M.BY_CODE[k], v = res.indicators[k], err = M.BY_CODE[k] && R.validate(k, v);
+      let input;
+      if (m.measured) {
+        if (state.useManual) input = '<input type="number" step="0.1" data-man="' + k + '" value="' + esc(state.manual[k]) + '">';
+        else input = '<div class="small"><strong>' + esc(fmt(k, v)) + "</strong> " + sourceNote(c) + "</div>";
+      } else {
+        input = '<select data-attr="' + k + '">' + m.opts.map((o) => "<option" + (o === v ? " selected" : "") + ">" + o + "</option>").join("") + "</select>";
+      }
+      return '<div class="field"><label>' + k + " &middot; " + esc(m.label) + '</label><div class="row">' + input + '<span class="dot ' + res.colours[k] + '"></span></div>' +
+        (err ? '<div class="err">' + esc(err) + " (counts as red)</div>" : '<div class="small muted">' + esc(thresholdText(k)) + "</div>") + "</div>";
+    };
+    const yn = (attr, val, label) => '<div class="field"><label>' + label + '</label><select data-flag="' + attr + '"><option value="true"' + (val ? " selected" : "") + '>yes</option><option value="false"' + (!val ? " selected" : "") + ">no</option></select></div>";
+    view.innerHTML =
+      '<div class="sumbar"><span class="chip ' + res.status + '">' + res.status.toUpperCase() + "</span><span>" + passed + " of 4 integration checks pass</span>" +
+        M.AREAS.map((x) => '<span class="pill ' + res.areas[x] + '">' + x + "</span>").join("") +
+        '<span style="flex:1"></span><label class="small"><input type="checkbox" id="manualToggle"' + (state.useManual ? " checked" : "") + '> Type the five measured values by hand (no CSV)</label></div>' +
+      (state.useManual ? '<div class="callout info" style="margin-bottom:16px">Manual mode: type T1, D1, O2, P1 and P2 and the number of weeks (of the last ' + st.ruleA.windowWeeks + ') with at least half the intended users. Use this when the monthly export is not available yet.</div>' : "") +
+      '<div class="grid g3">' + M.AREAS.map((area) =>
+        '<div class="panel"><h2>' + area + '</h2><div class="grid" style="gap:12px">' + codesOf(area).map(field).join("") + "</div></div>").join("") + "</div>" +
+      '<div class="grid g2" style="margin-top:16px"><div class="panel"><h2>Initiative settings</h2><div class="form-grid">' +
+        '<div class="field"><label>Intended users</label><input type="number" min="1" data-intended value="' + a.intended_users + '"></div>' +
+        '<div class="field"><label>Pilot length (weeks)</label><input type="number" min="0" data-pilotweeks value="' + a.pilot_weeks + '"></div>' +
+        yn("project_team_needed", a.project_team_needed, "Project team still needed") +
+        yn("planned_end_passed", a.planned_end_passed, "Planned pilot end has passed") +
+        yn("decision_recorded", a.decision_recorded, "Decision recorded (scale, extend, stop)") +
+        (state.useManual ? '<div class="field"><label>Weeks at half the users (last ' + st.ruleA.windowWeeks + ")</label><input type=\"number\" min=\"0\" max=\"" + st.ruleA.windowWeeks + '" data-man="weeks_at_half" value="' + state.manual.weeks_at_half + '"></div>' : "") +
+        '</div><p class="small muted" style="margin-top:8px">The owner check uses O1. The feed and alert checks use T1 and P1.</p></div>' +
+        '<div class="panel"><h2>Data-quality and input checks</h2>' +
+          (res.issues.length ? '<ul>' + res.issues.map((i) => '<li class="err">' + i.code + ": " + esc(i.message) + "</li>").join("") + "</ul>" : '<p class="ok-note">All values are present and in range.</p>') +
+          '<p class="small muted">Percentages must be 0 to 100, days 0 to 365. A missing or invalid value counts as red so a gap never hides a problem.</p>' +
+          (c.warnings.length ? '<p class="small">' + c.warnings.length + " import warning(s) on the Data import page.</p>" : "") + "</div></div>";
+
+    document.getElementById("manualToggle").onchange = (e) => {
+      state.useManual = e.target.checked;
+      if (state.useManual) {
+        const base = D.deriveCase(dataset(cur.key), a, st);
+        state.manual = { T1: round1(base.measured.T1), D1: round1(base.measured.D1), O2: round1(base.measured.O2), P1: round1(base.measured.P1), P2: base.measured.P2, weeks_at_half: base.rule_a.weeks_at_half };
+      }
+      render();
+    };
+    view.querySelectorAll("[data-attr]").forEach((el) => el.addEventListener("change", () => { a.indicators[el.dataset.attr] = el.value; render(); }));
+    view.querySelectorAll("[data-flag]").forEach((el) => el.addEventListener("change", () => { a[el.dataset.flag] = el.value === "true"; render(); }));
+    view.querySelector("[data-intended]").addEventListener("change", (e) => { a.intended_users = Math.max(1, parseInt(e.target.value, 10) || 1); render(); });
+    view.querySelector("[data-pilotweeks]").addEventListener("change", (e) => { a.pilot_weeks = Math.max(0, parseInt(e.target.value, 10) || 0); render(); });
+    view.querySelectorAll("[data-man]").forEach((el) => el.addEventListener("change", () => {
+      const v = el.value === "" ? null : parseFloat(el.value);
+      state.manual[el.dataset.man] = v === null || isNaN(v) ? null : v; render();
+    }));
+  }
+  const round1 = (v) => (v === null || v === undefined ? null : Math.round(v * 10) / 10);
+
+  // ---------- action plan
+  function renderActions() {
+    const cur = current(), res = cur.res, saved = S.actions.all();
+    const topSet = new Set(res.fixFirst.map((x) => x.action));
+    const done = res.allActions.filter((x) => (saved[x.action] || {}).status === "done").length;
+    view.innerHTML =
+      '<div class="callout" style="margin-bottom:16px"><strong>How the order is decided.</strong> Rule ' + (state.settings.rankMode === "merged" ? "C as specified: severity &times; area role &divide; effort, with shared actions merged. Quick organisational fixes rank first because their effort is low." : "C, per-area version: the best action of each area, then ranked. This keeps clean master data in the top three for Case A.") + ' You can switch the rule under Settings; the supervisor should choose one.</div>' +
+      '<div class="panel"><h2>Action plan (' + res.allActions.length + " actions, " + done + " done)</h2>" +
+      (res.allActions.length
+        ? '<table class="t"><tr><th>#</th><th>Action</th><th>Area</th><th>Because of</th><th>Priority</th><th>Effort</th><th>Owner</th><th>Due</th><th>Status</th></tr>' +
+          res.allActions.map((x, i) => { const s = saved[x.action] || { owner: "", due: "", status: "open" };
+            return "<tr><td>" + (i + 1) + "</td><td><strong>" + esc(x.action) + "</strong>" + (topSet.has(x.action) ? ' <span class="pill top">fix first</span>' : "") + "</td><td>" + x.area + "</td><td>" + x.indicators.join(", ") + "</td><td>" + x.priority.toFixed(1) + "</td><td>" + x.effort +
+              '</td><td><input class="small" style="width:110px" data-owner="' + esc(x.action) + '" value="' + esc(s.owner) + '" placeholder="Name"></td><td><input class="small" type="date" data-due="' + esc(x.action) + '" value="' + esc(s.due) + '"></td><td><select class="small" data-status="' + esc(x.action) + '">' + ["open", "doing", "done"].map((o) => "<option" + (o === s.status ? " selected" : "") + ">" + o + "</option>").join("") + "</select></td></tr>"; }).join("") + "</table>"
+        : '<p class="muted">Nothing to fix. Keep monitoring each month.</p>') +
+      '<div class="toolbar" style="margin-top:12px"><button class="btn" id="csvActions">Download as CSV</button><span class="small muted">Owner, due date and status are saved in this browser. Re-open the plan next month and tick off what is done.</span></div></div>';
+    view.querySelectorAll("[data-owner]").forEach((el) => el.addEventListener("change", () => { S.actions.update(el.dataset.owner, { owner: el.value }); }));
+    view.querySelectorAll("[data-due]").forEach((el) => el.addEventListener("change", () => { S.actions.update(el.dataset.due, { due: el.value }); }));
+    view.querySelectorAll("[data-status]").forEach((el) => el.addEventListener("change", () => { S.actions.update(el.dataset.status, { status: el.value }); render(); }));
+    const b = document.getElementById("csvActions");
+    if (b) b.onclick = () => {
+      const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+      download("action_plan.csv", ["rank,action,area,indicators,priority,effort,owner,due,status"].concat(res.allActions.map((x, i) => { const s = saved[x.action] || {};
+        return [i + 1, q(x.action), x.area, q(x.indicators.join(" ")), x.priority.toFixed(1), x.effort, q(s.owner || ""), s.due || "", s.status || "open"].join(","); })).join("\n"), "text/csv");
+    };
+  }
+
+  // ---------- evaluation
+  function renderEvaluation() {
+    const list = S.evaluations.list(), sumr = R.ratingSummary(list, M.EVAL_CRITERIA);
+    view.innerHTML =
+      '<div class="grid g-8-4"><div class="panel"><h2>New expert rating</h2>' +
+        '<p class="small muted">Use this while an expert looks at the demo. Ratings are 1 (strongly disagree) to 5 (strongly agree). The same five criteria are in the expert form.</p>' +
+        '<div class="form-grid"><div class="field"><label>Expert (role or code, no real name needed)</label><input id="ev_who" placeholder="e.g. E1, SAP consultant"></div><div class="field"><label>Minutes needed to apply the framework</label><input id="ev_min" type="number" min="0"></div></div>' +
+        '<table class="t" style="margin-top:10px">' + M.EVAL_CRITERIA.map((c) => "<tr><td><strong>" + c.label + '</strong><div class="small muted">' + esc(c.hint) + '</div></td><td style="width:90px"><select class="small" data-crit="' + c.id + '"><option value="">-</option>' + [1, 2, 3, 4, 5].map((n) => "<option>" + n + "</option>").join("") + "</select></td></tr>").join("") + "</table>" +
+        '<div class="field" style="margin-top:10px"><label>Comments and suggested changes</label><textarea id="ev_note"></textarea></div>' +
+        '<div class="toolbar" style="margin-top:10px"><button class="btn primary" id="ev_save">Save rating</button><span class="err" id="ev_err"></span></div></div>' +
+        '<div class="panel"><h2>Summary (' + list.length + " rating" + (list.length === 1 ? "" : "s") + ")</h2>" +
+          '<table class="t"><tr><th>Criterion</th><th>n</th><th>Median</th><th>Mean</th></tr>' + sumr.map((r) => "<tr><td>" + r.label + "</td><td>" + r.n + "</td><td>" + (r.median === null ? "-" : r.median) + "</td><td>" + (r.mean === null ? "-" : r.mean.toFixed(1)) + "</td></tr>").join("") + "</table>" +
+          '<p class="small muted" style="margin-top:8px">With 2 to 3 evaluators these are descriptive only. The thesis target is 6 to 10 expert forms.</p></div></div>' +
+      '<div class="panel" style="margin-top:16px"><h2>Saved ratings</h2>' +
+        (list.length ? '<table class="t"><tr><th>Expert</th><th>Minutes</th>' + M.EVAL_CRITERIA.map((c) => "<th>" + c.label + "</th>").join("") + "<th>Comments</th><th></th></tr>" +
+          list.map((e) => "<tr><td>" + esc(e.who) + "</td><td>" + esc(e.minutes === null ? "" : e.minutes) + "</td>" + M.EVAL_CRITERIA.map((c) => "<td>" + (e.ratings[c.id] || "-") + "</td>").join("") + "<td>" + esc(e.note) + '</td><td><button class="btn" data-del="' + e.id + '">Delete</button></td></tr>').join("") + "</table>"
+          : '<p class="muted">No ratings saved yet.</p>') + "</div>";
+    document.getElementById("ev_save").onclick = () => {
+      const ratings = {};
+      view.querySelectorAll("[data-crit]").forEach((s) => { if (s.value) ratings[s.dataset.crit] = parseInt(s.value, 10); });
+      if (Object.keys(ratings).length < M.EVAL_CRITERIA.length) { document.getElementById("ev_err").textContent = "Rate all five criteria."; return; }
+      const m = document.getElementById("ev_min").value;
+      S.evaluations.add({ who: document.getElementById("ev_who").value || "Expert", minutes: m === "" ? null : parseInt(m, 10), ratings: ratings, note: document.getElementById("ev_note").value, caseKey: state.caseKey });
+      render();
+    };
+    view.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { S.evaluations.remove(b.dataset.del); render(); }));
+  }
+
+  // ---------- settings
+  function renderSettings() {
+    const st = state.settings;
+    const num = (path, v, extra) => '<input class="small n" type="number" data-set="' + path + '" value="' + v + '"' + (extra || "") + ">";
+    view.innerHTML =
+      '<div class="callout" style="margin-bottom:16px"><strong>Framework v0.</strong> Thresholds, area weights and effort scores are the researcher\'s own starting values, not validated numbers. The expert evaluation is meant to calibrate them. Changes are saved in this browser and apply immediately.</div>' +
+      '<div class="grid g2"><div class="panel"><h2>Indicator set and ranking</h2><div class="form-grid">' +
+        '<div class="field"><label>Indicator set</label><select data-set="mode"><option value="all"' + (st.mode === "all" ? " selected" : "") + '>All 18 indicators</option><option value="core"' + (st.mode === "core" ? " selected" : "") + '>Core 9 (quick check for an SME)</option></select></div>' +
+        '<div class="field"><label>Fix-first ranking</label><select data-set="rankMode"><option value="merged"' + (st.rankMode === "merged" ? " selected" : "") + '>Rule C as specified (merged)</option><option value="perArea"' + (st.rankMode === "perArea" ? " selected" : "") + ">Best action per area</option></select></div></div>" +
+        '<p class="small muted" style="margin-top:8px">The core set keeps T1, D1, O1, O2, P1, P2, P3, G1 and E2: enough to run Rule A and to point at the main causes, in about 15 minutes.</p>' +
+        '<h3 style="margin-top:14px">Integration test (Rule A)</h3><div class="form-grid">' +
+        '<div class="field"><label>Weeks looked at</label>' + num("ruleA.windowWeeks", st.ruleA.windowWeeks) + "</div>" +
+        '<div class="field"><label>Weeks needed at half the users</label>' + num("ruleA.minWeeksAtHalf", st.ruleA.minWeeksAtHalf) + "</div>" +
+        '<div class="field"><label>Alerts acted on, minimum %</label>' + num("ruleA.minActedShare", st.ruleA.minActedShare) + "</div>" +
+        '<div class="field"><label>Data feed connected, minimum %</label>' + num("ruleA.minConnected", st.ruleA.minConnected) + "</div></div></div>" +
+      '<div class="panel"><h2>Colour thresholds</h2><table class="t"><tr><th>Indicator</th><th>Green</th><th>Amber</th><th></th></tr>' +
+        Object.keys(st.thresholds).map((k) => "<tr><td><strong>" + k + "</strong> " + esc(M.BY_CODE[k].label) + "</td><td>" + num("thresholds." + k + ".green", st.thresholds[k].green) + "</td><td>" + num("thresholds." + k + ".amber", st.thresholds[k].amber) + '</td><td class="small muted">' + (k === "P2" ? "days, lower is better" : "% or more") + "</td></tr>").join("") + "</table></div></div>" +
+      '<div class="grid g2" style="margin-top:16px"><div class="panel"><h2>Area role (0 to 3)</h2><p class="small muted">How much each area usually contributes to a stalled pilot. Used to rank the fix-first list.</p><div class="form-grid">' +
+        M.AREAS.map((a) => '<div class="field"><label>' + a + "</label>" + num("roles." + a, st.roles[a], ' min="0" max="3"') + "</div>").join("") + "</div></div>" +
+      '<div class="panel"><h2>Effort per fix (1 easy to 3 hard)</h2><div class="form-grid" style="grid-template-columns:repeat(3,1fr)">' +
+        M.ALL.map((k) => '<div class="field"><label>' + k + "</label>" + num("effort." + k, st.effort[k], ' min="1" max="3"') + "</div>").join("") + "</div></div></div>" +
+      '<div class="panel" style="margin-top:16px"><h2>Your data</h2><div class="toolbar"><button class="btn" id="resetSet">Reset to v0 values</button><button class="btn" id="expAll">Export everything (JSON)</button><label class="btn" style="cursor:pointer">Import JSON<input type="file" id="impAll" accept=".json" hidden></label><button class="btn" id="clearAll">Delete all saved data</button></div>' +
+        '<p class="small muted">Saved in this browser: settings, monthly snapshots, action owners and expert ratings. Storage: ' + (S.persistent ? "browser storage" : "memory only (this browser blocks storage, so use Export before closing)") + ".</p>" +
+        (state.note ? '<p class="' + (state.note.ok ? "ok-note" : "err") + '">' + esc(state.note.text) + "</p>" : "") + "</div>";
+
+    view.querySelectorAll("[data-set]").forEach((el) => el.addEventListener("change", () => {
+      const path = el.dataset.set.split("."), next = clone(st);
+      let o = next; for (let i = 0; i < path.length - 1; i++) o = o[path[i]];
+      const last = path[path.length - 1];
+      o[last] = el.tagName === "SELECT" ? el.value : (isNaN(parseFloat(el.value)) ? o[last] : parseFloat(el.value));
+      state.settings = R.mergeSettings(next); S.settings.set(state.settings); render();
+    }));
+    document.getElementById("resetSet").onclick = () => { state.settings = R.mergeSettings(); S.settings.set(state.settings); render(); };
+    document.getElementById("expAll").onclick = () => download("pilot_to_practice_data.json", S.exportAll());
+    document.getElementById("impAll").onchange = async (e) => {
+      try { const n = S.importAll(await e.target.files[0].text()); state.settings = R.mergeSettings(S.settings.get()); state.note = { ok: true, text: "Imported (" + n + " snapshots and ratings)." }; }
+      catch (err) { state.note = { ok: false, text: err.message }; }
+      render();
+    };
+    document.getElementById("clearAll").onclick = () => { S.clearAll(); state.settings = R.mergeSettings(); state.note = { ok: true, text: "All saved data deleted." }; render(); };
+  }
+
+  // ---------- navigation
+  const RENDER = { dashboard: renderDashboard, start: renderStart, usecase: renderUseCase, framework: renderFramework, data: renderData, assessment: renderAssessment, actions: renderActions, evaluation: renderEvaluation, settings: renderSettings };
+
   function setCase(key) {
-    state.caseKey = key;
-    state.data = clone(C.CASES[key]);
-    document.querySelectorAll("#caseSeg button").forEach((b) => b.classList.toggle("on", b.dataset.case === key));
+    if (key === "custom" && !state.files.custom) return;
+    state.caseKey = key; state.useManual = false; state.manual = null; state.importError = null;
+    const hash = "#" + state.page + (key === "a" ? "" : "?case=" + key);
+    if (location.hash !== hash) location.hash = hash; else render();
   }
-
+  function render() {
+    const p = PAGES.find((x) => x.id === state.page) || PAGES[0];
+    document.getElementById("pageTitle").textContent = p.title;
+    document.getElementById("pageSub").textContent = p.sub;
+    document.getElementById("nav").innerHTML = PAGES.map((x, i) =>
+      (i === 0 ? '<div class="sep">Overview</div>' : i === 4 ? '<div class="sep">Assess</div>' : i === 7 ? '<div class="sep">Evaluate</div>' : "") +
+      '<a href="#' + x.id + (state.caseKey === "a" ? "" : "?case=" + state.caseKey) + '" class="' + (x.id === p.id ? "active" : "") + '"><span class="num">' + x.n + "</span>" + x.title + "</a>").join("");
+    const keys = [["a", "A: Stalled pilot"], ["b", "B: Healthy control"]].concat(state.files.custom ? [["custom", "My data"]] : []);
+    document.getElementById("caseSeg").innerHTML = keys.map((k) => '<button data-case="' + k[0] + '" class="' + (state.caseKey === k[0] ? "on" : "") + '">' + k[1] + "</button>").join("");
+    document.querySelectorAll("#caseSeg button").forEach((b) => (b.onclick = () => setCase(b.dataset.case)));
+    document.getElementById("sourceBadge").textContent = state.caseKey === "custom" ? "Your data" : "Synthetic data";
+    try { RENDER[p.id](); }
+    catch (e) { view.innerHTML = '<div class="callout bad"><strong>This screen could not be drawn.</strong> ' + esc(e.message) + ' <a href="#data">Check the data import</a>.</div>'; }
+  }
   function route() {
-    const raw = location.hash.replace(/^#/, "");
-    const parts = raw.split("?");
-    const page = PAGES[parts[0]] ? parts[0] : "dashboard";
-    const q = new URLSearchParams(parts[1] || "");
-    const wanted = q.get("case");
-    if (wanted && C.CASES[wanted] && wanted !== state.caseKey) setCase(wanted);
-    document.getElementById("pageTitle").textContent = PAGES[page].title;
-    document.getElementById("pageSub").textContent = PAGES[page].sub;
-    document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("active", a.dataset.page === page));
-    ({ dashboard: renderDashboard, usecase: renderUseCase, framework: renderFramework, assessment: renderAssessment, actions: renderActions })[page]();
-    window.scrollTo(0, 0);
+    const h = location.hash.replace(/^#/, ""), parts = h.split("?");
+    state.page = RENDER[parts[0]] ? parts[0] : "dashboard";
+    const m = /case=(\w+)/.exec(parts[1] || "");
+    const want = m ? m[1] : "a";
+    if (want !== state.caseKey && (want !== "custom" || state.files.custom) && state.files[want]) { state.caseKey = want; state.useManual = false; state.manual = null; }
+    render();
   }
-
-  document.querySelectorAll("#caseSeg button").forEach((b) => b.addEventListener("click", () => { setCase(b.dataset.case); route(); }));
   window.addEventListener("hashchange", route);
-  setCase("a");
   route();
 })();

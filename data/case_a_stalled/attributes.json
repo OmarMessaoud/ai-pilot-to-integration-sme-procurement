@@ -1,0 +1,24 @@
+{
+  "name": "Case A: stalled pilot",
+  "short": "Stalled pilot",
+  "pilot_weeks": 16,
+  "intended_users": 5,
+  "project_team_needed": true,
+  "planned_end_passed": true,
+  "decision_recorded": false,
+  "indicators": {
+    "T2": "no",
+    "D2": "no",
+    "O1": "no",
+    "O3": "no",
+    "O4": "some",
+    "P3": "no",
+    "G1": "no",
+    "G2": "no",
+    "G3": "no",
+    "G4": "no",
+    "E1": "enabler",
+    "E2": "partly",
+    "E3": "medium"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Case B: healthy control",
+  "short": "Healthy control",
+  "pilot_weeks": 16,
+  "intended_users": 5,
+  "project_team_needed": false,
+  "planned_end_passed": false,
+  "decision_recorded": true,
+  "indicators": {
+    "T2": "yes",
+    "D2": "yes",
+    "O1": "yes",
+    "O3": "yes",
+    "O4": "all",
+    "P3": "yes",
+    "G1": "yes",
+    "G2": "yes",
+    "G3": "yes",
+    "G4": "yes",
+    "E1": "enabler",
+    "E2": "yes",
+    "E3": "low"
+  }
+}

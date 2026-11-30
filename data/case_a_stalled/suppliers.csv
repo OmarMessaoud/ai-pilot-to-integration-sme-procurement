@@ -1,0 +1,81 @@
+vendor_id,name,country,tax_id,critical,sole_source
+V001,"Ningbo Aluminium Castings Co., Ltd.",CN,910759031148249058,1,0
+V002,"Suzhou Aluminium Castings Co., Ltd.",CN,915167664275416696,1,0
+V003,"Dongguan Aluminium Castings Co., Ltd.",CN,913795177154194191,1,1
+V004,"Shenzhen Aluminium Castings Co., Ltd.",CN,911379965909994180,1,0
+V005,"Wuxi Aluminium Castings Co., Ltd.",CN,,1,0
+V006,"Changzhou Aluminium Castings Co., Ltd.",CN,919835496742536241,1,0
+V007,"Ningbo Connectors and Cables Co., Ltd.",CN,916189974006063111,1,1
+V008,"Suzhou Connectors and Cables Co., Ltd.",CN,914302053278626732,1,0
+V009,"Dongguan Connectors and Cables Co., Ltd.",CN,912312032015318678,1,0
+V010,"Shenzhen Connectors and Cables Co., Ltd.",CN,910257794054233498,1,0
+V011,"Wuxi Connectors and Cables Co., Ltd.",CN,910747367809073012,1,1
+V012,"Changzhou Connectors and Cables Co., Ltd.",CN,,1,0
+V013,"Ningbo Electronic Components Co., Ltd.",CN,916044178737727951,1,0
+V014,"Suzhou Electronic Components Co., Ltd.",CN,910857119423377937,1,0
+V015,"Dongguan Electronic Components Co., Ltd.",CN,917989064308858686,1,1
+V016,"Shenzhen Electronic Components Co., Ltd.",CN,912099258054811434,1,0
+V017,"Wuxi Electronic Components Co., Ltd.",CN,910734548128915759,1,0
+V018,"Changzhou Electronic Components Co., Ltd.",CN,911094481098883767,1,0
+V019,Brandt Metallbau GmbH,DE,DE645033426,1,0
+V020,Keller Metallbau GmbH,DE,DE116520230,1,1
+V021,Vogel Metallbau Sp. z o.o.,PL,,1,0
+V022,Lang Metallbau s.r.o.,CZ,CZ026167097,1,0
+V023,Wolf Metallbau GmbH,AT,AT949226253,1,1
+V024,Becker Metallbau S.r.l.,IT,IT930098759,1,0
+V025,Hoffmann Metallbau S.L.,ES,ES644719924,1,0
+V026,Krause Metallbau B.V.,NL,NL432153716,1,1
+V027,Schulz Metallbau Kft.,HU,,1,0
+V028,Meyer Metallbau GmbH,DE,DE624630050,1,0
+V029,Richter Metallbau GmbH,DE,DE144274326,1,1
+V030,Koch Metallbau Sp. z o.o.,PL,PL134039364,1,0
+V031,Bauer Metallbau s.r.o.,CZ,CZ825345218,1,0
+V032,Fischer Metallbau GmbH,AT,AT324617438,1,1
+V033,Weber Metallbau S.r.l.,IT,,1,0
+V034,Schmitt Metallbau S.L.,ES,ES066481714,1,0
+V035,Winter Metallbau B.V.,NL,NL819992892,1,1
+V036,Sommer Metallbau Kft.,HU,HU219484445,1,0
+V037,Arnold Metallbau GmbH,DE,DE958739439,1,0
+V038,Franke Metallbau GmbH,DE,DE293423359,1,1
+V039,Brandt Kunststofftechnik Sp. z o.o.,PL,,1,0
+V040,Keller Kunststofftechnik s.r.o.,CZ,CZ589445556,1,0
+V041,Vogel Kunststofftechnik GmbH,AT,AT798624610,1,1
+V042,Lang Kunststofftechnik S.r.l.,IT,IT740911378,1,0
+V043,Wolf Kunststofftechnik S.L.,ES,ES667405562,1,0
+V044,Becker Kunststofftechnik B.V.,NL,NL573071770,1,1
+V045,Hoffmann Kunststofftechnik Kft.,HU,,1,0
+V046,Krause Kunststofftechnik GmbH,DE,DE116396536,1,0
+V047,Schulz Kunststofftechnik GmbH,DE,DE414771845,1,1
+V048,Meyer Kunststofftechnik Sp. z o.o.,PL,PL253335384,1,0
+V049,Richter Kunststofftechnik s.r.o.,CZ,CZ810058657,1,0
+V050,Koch Kunststofftechnik GmbH,AT,AT251832303,1,0
+V051,Bauer Kunststofftechnik S.r.l.,IT,,1,0
+V052,Fischer Kunststofftechnik S.L.,ES,ES463694068,1,0
+V053,Weber Kunststofftechnik B.V.,NL,NL669762405,1,0
+V054,Schmitt Kunststofftechnik Kft.,HU,HU732490246,1,0
+V055,Winter Kunststofftechnik GmbH,DE,DE216226568,1,0
+V056,Sommer Kunststofftechnik GmbH,DE,919835496742536241,0,0
+V057,Arnold Kunststofftechnik Sp. z o.o.,PL,IT930098759,0,0
+V058,Franke Kunststofftechnik s.r.o.,CZ,HU219484445,0,0
+V059,Brandt Elektronik GmbH,AT,PL253335384,0,0
+V060,"SUZHOU CONNECTORS AND CABLES CO., LTD.",IT,IT647472942,0,0
+V061,Koch  Metallbau Sp. z o.o.,ES,ES702141302,0,0
+V062,Lang Kunststofftechnik S.r.l. ,NL,NL015409943,0,0
+V063,Weber Kunststofftechnik BV,HU,HU726437873,0,0
+V064,Becker Elektronik GmbH,DE,DE626169983,0,0
+V065,Hoffmann Elektronik GmbH,DE,DE928071468,0,0
+V066,Krause Elektronik Sp. z o.o.,PL,PL497203786,0,0
+V067,Schulz Elektronik s.r.o.,CZ,CZ362029298,0,0
+V068,Meyer Elektronik GmbH,AT,AT575472219,0,0
+V069,Richter Elektronik S.r.l.,IT,IT570783840,0,0
+V070,Koch Elektronik S.L.,ES,ES701872220,0,0
+V071,Bauer Elektronik B.V.,NL,NL527514637,0,0
+V072,Fischer Elektronik Kft.,HU,HU110045261,0,0
+V073,Weber Elektronik GmbH,DE,DE051684143,0,0
+V074,Schmitt Elektronik GmbH,DE,DE203530977,0,0
+V075,Winter Elektronik Sp. z o.o.,PL,PL055110010,0,0
+V076,Sommer Elektronik s.r.o.,CZ,CZ771139171,0,0
+V077,Arnold Elektronik GmbH,AT,AT076804437,0,0
+V078,Franke Elektronik S.r.l.,IT,IT017127983,0,0
+V079,Brandt Oberflaechentechnik S.L.,ES,ES831750755,0,0
+V080,Keller Oberflaechentechnik B.V.,NL,NL442705395,0,0
