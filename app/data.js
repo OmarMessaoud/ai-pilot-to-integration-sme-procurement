@@ -4,8 +4,8 @@
  *   usage.csv      week,active_users,feed_ok
  *   alerts.csv     week,vendor_id,acted,days_to_action
  *
- * The files can come from a monthly export of the ERP (for example the vendor master and
- * purchase-order history) and from the alert tool's log. Pure functions, no browser needed.
+ * The files come from a monthly export of the ERP (vendor master, purchase-order history)
+ * and from the alert tool's log. Pure functions, no browser needed.
  */
 (function (root) {
   const R = typeof module !== "undefined" && module.exports ? require("./rules.js") : root.PPRules;

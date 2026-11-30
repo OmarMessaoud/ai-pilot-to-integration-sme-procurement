@@ -139,3 +139,44 @@ textarea { width: 100%; padding: 8px; border: 1px solid #c9ced6; border-radius: 
 .chip.stalled { background: var(--red); color: var(--red-ink); }
 .chip.pilot { background: var(--amber); color: var(--amber-ink); }
 .scroll { max-height: 360px; overflow: auto; }
+
+/* Enterprise-application theme: shell bar, tiles, clear tables (own styling) */
+:root { --bg: #f5f6f7; --nav: #ffffff; --nav-ink: #32363a; --accent: #0a6ed1; --accent-soft: #e5f0fa; --line: #d9d9d9; --ink: #32363a; --muted: #6a6d70; }
+body { font-family: "72", "72full", Arial, Helvetica, sans-serif; }
+.shellbar { height: 44px; background: #354a5f; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; position: sticky; top: 0; z-index: 5; }
+.sb-left, .sb-right { display: flex; align-items: center; gap: 14px; }
+.sb-logo { font-size: 20px; color: #89d1ff; } .sb-title { font-weight: 700; font-size: 15px; } .sb-sub { font-size: 12px; color: #c1ced9; border-left: 1px solid #5b738b; padding-left: 14px; }
+.sb-right { font-size: 12px; color: #c1ced9; } .sb-user { background: #0a6ed1; color: #fff; border-radius: 50%; padding: 5px 8px; font-size: 11px; font-weight: 700; }
+.shell { min-height: calc(100vh - 44px); }
+.sidebar { background: #fff; border-right: 1px solid var(--line); color: var(--ink); }
+.brand { color: #354a5f; } .brand-sub { color: var(--muted); }
+.nav a { color: var(--ink); border-radius: 4px; } .nav a:hover { background: #ebf5fe; }
+.nav a.active { background: #e5f0fa; color: #0a6ed1; font-weight: 700; box-shadow: inset 3px 0 #0a6ed1; }
+.nav .num { background: #eef0f2; color: var(--muted); border-radius: 4px; } .nav .sep { color: var(--muted); }
+.side-note { color: var(--muted); border-top: 1px solid var(--line); }
+.topbar { top: 44px; background: #fff; border-bottom: 1px solid var(--line); }
+.panel, .banner, .sumbar, .step { border-radius: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.04), 0 1px 3px rgba(0,0,0,.08); border-color: transparent; }
+.btn { border-radius: 6px; } .btn.primary { background: #0a6ed1; border-color: #0a6ed1; }
+.seg button.on { background: #0a6ed1; }
+table.t th { background: #f5f6f7; text-transform: none; font-size: 12px; letter-spacing: 0; }
+/* home tiles */
+.lp-group { font-size: 14px; font-weight: 700; color: #354a5f; margin: 22px 0 10px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.tile { display: block; text-decoration: none; color: var(--ink); background: #fff; border-radius: 12px; padding: 14px 16px; min-height: 150px; box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 2px 6px rgba(0,0,0,.08); border-top: 4px solid #0a6ed1; }
+.tile:hover { box-shadow: 0 0 0 1px #0a6ed1, 0 4px 10px rgba(0,0,0,.12); }
+.tile.red { border-top-color: #bb0000; } .tile.amber { border-top-color: #e9730c; } .tile.green { border-top-color: #107e3e; }
+.tile .th { font-weight: 700; font-size: 14px; } .tile .ts { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.tile .tn { font-size: 34px; font-weight: 300; margin-top: 18px; } .tile .tu { font-size: 12px; color: var(--muted); }
+.tile.red .tn { color: #bb0000; } .tile.green .tn { color: #107e3e; } .tile.amber .tn { color: #e9730c; }
+code.field { background: #eef0f2; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
+.pre { background:#f5f6f7; border:1px solid var(--line); border-radius:6px; padding:8px; font-size:11px; overflow:auto; margin:4px 0 0; white-space:pre; }
+
+.def { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.defcard { border-radius: 10px; padding: 14px 16px; border-left: 6px solid; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.05); }
+.defcard.pilot { border-color: var(--amber-dot); } .defcard.stalled { border-color: var(--red-dot); } .defcard.integrated { border-color: var(--green-dot); }
+.defcard h3 { margin: 0 0 6px; font-size: 16px; } .defcard p { margin: 0 0 6px; line-height: 1.5; }
+.lead { font-size: 15px; line-height: 1.6; }
+.ba { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ba .before { border-left: 6px solid var(--red-dot); } .ba .after { border-left: 6px solid var(--green-dot); }
+@media (max-width: 800px) { .def, .ba { grid-template-columns: 1fr; } }

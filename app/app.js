@@ -12,7 +12,7 @@
   const sum = (a) => a.reduce((x, y) => x + y, 0);
 
   const state = {
-    page: "dashboard", caseKey: "a",
+    page: "about", caseKey: "a",
     files: { a: SAMPLE.a, b: SAMPLE.b, custom: null },
     attrs: { a: clone(SAMPLE.a.attrs), b: clone(SAMPLE.b.attrs), custom: null },
     ds: {}, importError: null, importMsg: null,
@@ -196,16 +196,73 @@
 
   // ---------- pages
   const PAGES = [
+    { id: "about", n: "i", title: "Start here", sub: "What the problem is, what the framework does, and how this demo shows it" },
+    { id: "home", n: "\u2302", title: "Home", sub: "One tile per task, with live values calculated from the imported data" },
     { id: "dashboard", n: 1, title: "Dashboard", sub: "Is the AI supplier-risk tool in routine use, and what should be fixed first?" },
     { id: "start", n: 2, title: "Where to start", sub: "Step 1 Choose: rank purchasing activities and decide how much the AI decides alone" },
     { id: "usecase", n: 3, title: "Use case", sub: "Rheinfeld Components GmbH (fictional): AI supplier-risk early warning in purchasing" },
     { id: "framework", n: 4, title: "Framework", sub: "Four steps and six areas to move AI from pilot to routine use" },
-    { id: "data", n: 5, title: "Data import", sub: "Load the monthly SAP export and check supplier master data" },
+    { id: "data", n: 5, title: "Data import", sub: "Monthly ERP export and the vendor master-data check" },
     { id: "assessment", n: 6, title: "Assessment", sub: "Step 2 Check: 18 indicators, measured from data or answered by the team" },
     { id: "actions", n: 7, title: "Action plan", sub: "Step 3 Fix: every red or amber indicator turned into a ranked, owned action" },
     { id: "evaluation", n: 8, title: "Expert evaluation", sub: "Record how an expert rates the framework (practical, complete, clear, useful, feasible)" },
     { id: "settings", n: 9, title: "Settings", sub: "Thresholds, weights and effort: the framework v0 starting values, editable" },
   ];
+
+  function renderAbout() {
+    const card = (cls, h, a, b) => '<div class="defcard ' + cls + '"><h3>' + h + "</h3><p>" + a + '</p><p class="small muted">' + b + "</p></div>";
+    view.innerHTML =
+      '<div class="panel"><h2>The problem</h2><p class="lead">Many companies start an AI pilot, and the pilot works. Then the project team moves on, nobody owns the tool, the data feed is done by hand, and the buyers slowly stop using it. The tool is still paid for, but it no longer changes any decision. This is the gap between <strong>pilot</strong> and <strong>practice</strong>.</p></div>' +
+      '<h2 class="section-title">What the three statuses mean</h2><div class="def">' +
+        card("pilot", "Pilot", "The AI tool is still being tried out, or a decision about it is still open. Some checks fail, but the time is not up.", "Action: finish the open checks before the decision.") +
+        card("stalled", "Stalled", "The planned end of the pilot has passed, nobody decided to scale it or stop it, and the tool is not in routine use. It is half alive: it costs money and no longer helps.", "Action: fix the causes in the ranked list, then decide to scale or stop.") +
+        card("integrated", "Integrated", "All four checks pass. The tool is used every week, it is connected to the data without manual work, a named person owns it, and it runs without the project team.", "Action: keep monitoring once a month.") +
+      "</div>" +
+      '<h2 class="section-title">What the framework does</h2><div class="steps">' +
+        [["Step 1", "Choose", "Pick the purchasing task where AI helps most and decide how much the AI decides alone."],
+         ["Step 2", "Check", "Answer 18 short indicators across six areas. Each turns red, amber or green. Five are calculated from data."],
+         ["Step 3", "Fix", "Every red or amber indicator becomes a standard action, ranked by impact and effort, with an owner and a date."],
+         ["Step 4", "Confirm", "Each month the four-part test says whether the tool is now in routine use."]]
+          .map((x) => '<div class="step"><div class="k">' + x[0] + '</div><div class="h">' + x[1] + "</div><div>" + x[2] + "</div></div>").join("") + "</div>" +
+      '<p class="small muted" style="margin-top:6px">The six areas: Technological, Data, Organisational, Process, Governance, Environmental. They come from the technology-organisation-environment literature, extended with process and governance.</p>' +
+      '<h2 class="section-title">How it helps a company</h2><div class="ba">' +
+        '<div class="panel before"><h3>Without the framework</h3><p>"The pilot worked, why does nobody use it?" The reasons are guessed, the discussion is about opinions, and money is spent on the wrong fix, for example a better model when the real problem is that nobody owns the tool.</p></div>' +
+        '<div class="panel after"><h3>With the framework</h3><p>In about 15 minutes a month the head of purchasing sees the status, the area that is red, the three things to fix first, and whether the numbers improve. The decision to scale or stop rests on evidence.</p></div></div>' +
+      '<div class="grid g3" style="margin-top:14px">' +
+        '<div class="panel"><h3>Who uses it</h3><p>The head of purchasing or the owner of the AI tool, with one buyer. No data-science skills needed.</p></div>' +
+        '<div class="panel"><h3>What it needs</h3><p>Three small CSV files exported once a month, plus a few yes/no answers from the team.</p></div>' +
+        '<div class="panel"><h3>What it gives</h3><p>A status, a ranked fix list with owners, and a monthly trend that shows whether the fixes worked.</p></div></div>' +
+      '<h2 class="section-title">How to read this demo</h2><div class="panel"><p>The demo applies the framework to one fictional company (Rheinfeld Components, an automotive supplier with 180 employees) that ran a 16-week AI supplier-risk pilot. Two cases use the same company:</p>' +
+        '<table class="t"><tr><th style="width:190px">Case A: stalled pilot</th><td>After the pilot the use fell: 17% of alerts acted on, one user of five, the data feed done by hand, nobody owns the tool. The framework should find why.</td></tr>' +
+        '<tr><th>Case B: healthy control</th><td>Same tool with a healthy rollout. The framework should report Integrated. This shows it tells good from bad.</td></tr></table>' +
+        '<p style="margin-top:10px"><strong>Suggested route:</strong> <a href="#usecase">Use case</a> (the company and the problem), <a href="#framework">Framework</a> (the method), <a href="#dashboard">Dashboard</a> (the result for Case A), <a href="#actions">Action plan</a> (what to do), then switch to Case B. All numbers are synthetic; thresholds and weights are v0 starting values to be calibrated with expert feedback.</p></div>';
+  }
+
+  function renderHome() {
+    const cur = current(), res = cur.res, col = res.colours, I = res.indicators, d = cur.c;
+    const passed = Object.values(res.checks).filter(Boolean).length;
+    const top = R.activityFit(state.activities, col.D1)[0];
+    const tile = (page, head, sub, num, unit, colour) =>
+      '<a class="tile ' + (colour || "") + '" href="#' + page + (state.caseKey === "a" ? "" : "?case=" + state.caseKey) + '"><div class="th">' + head + '</div><div class="ts">' + sub + '</div><div class="tn">' + num + '</div><div class="tu">' + unit + "</div></a>";
+    view.innerHTML =
+      '<div class="callout info">Pick a tile. Each tile shows a live value from the imported data and opens the screen for that task. Start with the Dashboard.</div>' +
+      '<div class="lp-group">Monitor</div><div class="tiles">' +
+        tile("dashboard", "Integration status", "Rule A, four checks", res.status.charAt(0).toUpperCase() + res.status.slice(1), passed + " of 4 checks pass", res.status === "integrated" ? "green" : res.status === "stalled" ? "red" : "amber") +
+        tile("dashboard", "Alerts acted on", "P1, after the pilot", fmt("P1", I.P1), "Green from " + state.settings.thresholds.P1.green + "%", col.P1) +
+        tile("dashboard", "Weekly active users", "O2, last 8 weeks", fmt("O2", I.O2), "of " + d.intended_users + " intended users", col.O2) +
+        tile("data", "Vendor master quality", "D1, critical vendors", fmt("D1", I.D1), d.quality.failing.length + " of " + d.quality.criticalTotal + " need cleaning", col.D1) +
+        tile("data", "Extract feed", "T1, weeks without manual work", fmt("T1", I.T1), "Green from " + state.settings.thresholds.T1.green + "%", col.T1) +
+      '</div><div class="lp-group">Plan and fix</div><div class="tiles">' +
+        tile("start", "Where to start", "Step 1 Choose", top.F.toFixed(1), esc(top.name.split("(")[0].trim())) +
+        tile("assessment", "Assessment", "Step 2 Check", active().length, "indicators, " + M.AREAS.filter((a) => res.areas[a] !== "green").length + " areas need attention") +
+        tile("actions", "Action plan", "Step 3 Fix", res.allActions.length, "actions, " + res.fixFirst.length + " marked fix first") +
+      '</div><div class="lp-group">Set-up and evaluation</div><div class="tiles">' +
+        tile("data", "Data import", "Monthly export", d.counts.weeksWindow, "weeks and " + d.counts.alertsWindow + " alerts read") +
+        tile("framework", "Framework", "Evidence and data sources", 18, "indicators with literature and data source") +
+        tile("evaluation", "Expert evaluation", "Thesis evaluation", S.evaluations.list().length, "ratings saved") +
+        tile("settings", "Settings", "Framework v0 values", state.settings.mode === "core" ? 9 : 18, "indicators in use") +
+      "</div>";
+  }
 
   function renderDashboard() {
     const cur = current(), d = cur.c, s = d.series, res = cur.res, I = res.indicators, col = res.colours;
@@ -296,6 +353,7 @@
     const feed = (arr) => sum(arr.map((u) => u.feed_ok)) + " of " + arr.length + " weeks";
     const cm = (v) => (v === null ? "n/a" : v);
     view.innerHTML =
+      '<div class="panel" style="margin-bottom:16px"><h2>The use case in one minute</h2><p class="lead"><strong>Who:</strong> Rheinfeld Components, a fictional German automotive supplier (180 employees) whose five-person purchasing team depends on 55 critical suppliers, 18 of them in China.<br><strong>The AI:</strong> a supplier-risk early-warning tool that scores each critical supplier every week and alerts buyers, who decide what to do.<br><strong>What happened:</strong> a 16-week pilot worked, then use faded and nobody decided to scale or stop it.<br><strong>The question the framework answers:</strong> why did it stall, and what should be fixed first?</p></div>' +
       '<div class="grid g2">' +
         '<div class="panel"><h2>Company profile</h2><table class="t">' +
           "<tr><th>Company</th><td>Rheinfeld Components GmbH (fictional), family-owned tier-2 automotive supplier, Baden-W&uuml;rttemberg</td></tr>" +
@@ -384,13 +442,13 @@
       "</div>" +
       '<h2 class="section-title">Step 2: six areas, their indicators, evidence and how to measure</h2>' +
       M.AREAS.map((a) =>
-        '<div class="panel" style="margin-bottom:12px"><h3>' + a + ' <span class="small muted">&middot; ' + esc(M.AREA_DESC[a]) + '</span></h3><table class="t"><tr><th style="width:40px">Code</th><th>Indicator and thresholds</th><th style="width:27%">Literature basis</th><th style="width:27%">Where to find it (SAP and others)</th></tr>' +
+        '<div class="panel" style="margin-bottom:12px"><h3>' + a + ' <span class="small muted">&middot; ' + esc(M.AREA_DESC[a]) + '</span></h3><table class="t"><tr><th style="width:40px">Code</th><th>Indicator and thresholds</th><th style="width:27%">Literature basis</th><th style="width:27%">Where to find it</th></tr>' +
         M.INDICATORS.filter((i) => i.area === a).map((i) => {
           const on = active().includes(i.code);
           return '<tr style="' + (on ? "" : "opacity:.45") + '"><td><strong>' + i.code + "</strong></td><td>" + esc(i.label) + (i.measured ? ' <span class="tag measured">measured</span>' : "") + (i.core ? ' <span class="tag">core</span>' : "") +
-            '<div class="small muted">' + esc(i.help) + '</div><div class="small muted">' + esc(thresholdText(i.code)) + "</div></td><td class=\"small\">" + esc(i.lit) + '</td><td class="small">' + esc(i.sap) + "</td></tr>";
+            '<div class="small muted">' + esc(i.help) + '</div><div class="small muted">' + esc(thresholdText(i.code)) + "</div></td><td class=\"small\">" + esc(i.lit) + '</td><td class="small">' + esc(i.source) + "</td></tr>";
         }).join("") + "</table></div>").join("") +
-      '<p class="small muted">Literature references follow the framework specification and must be checked against the thesis reference list. SAP table names are unverified and need review by an SAP consultant. Dimmed rows are outside the current core set (see Settings).</p>' +
+      '<p class="small muted">Literature references follow the framework specification and must be checked against the thesis reference list. Dimmed rows are outside the current core set (see Settings).</p>' +
       '<h2 class="section-title">The three rules</h2><div class="grid g3">' +
         '<div class="panel"><h3>Rule A: status</h3><p><strong>Integrated</strong> if all four checks pass: recurring use (half the users in ' + st.ruleA.minWeeksAtHalf + " of the last " + st.ruleA.windowWeeks + " weeks, and " + st.ruleA.minActedShare + "%+ of alerts acted on), a connected data feed (" + st.ruleA.minConnected + '%+), a named owner, and no dependence on the project team.</p><p><strong>Stalled</strong> if the planned end has passed with no decision. Otherwise still a <strong>pilot</strong>.</p></div>' +
         '<div class="panel"><h3>Rule B: area colour</h3><p>An area is red if any of its indicators is red, amber if any is amber, and green otherwise. Yes counts green, no counts red.</p></div>' +
@@ -409,21 +467,22 @@
     const cur = current(), q = cur.c.quality, ds = cur.ds;
     const label = (k, t) => '<button data-case="' + k + '"' + (state.caseKey === k ? ' class="btn primary"' : ' class="btn"') + ">" + t + "</button>";
     view.innerHTML =
-      '<div class="callout info" style="margin-bottom:16px">The tool needs <strong>three small CSV files per month</strong>, exported from SAP (S/4HANA or Business One) or any ERP. Five of the eighteen indicators (T1, D1, O2, P1, P2) are then <strong>calculated</strong>, not typed. The other thirteen are short answers by the team.</div>' +
+      '<div class="callout info" style="margin-bottom:16px">The tool needs <strong>three small CSV files per month</strong>, exported from the ERP (vendor master, purchase orders, usage log). Five of the eighteen indicators (T1, D1, O2, P1, P2) are then <strong>calculated</strong>, not typed. The other thirteen are short answers by the team.</div>' +
       '<div class="grid g2">' +
-        '<div class="panel"><h2>Data source</h2><div class="toolbar">' + label("a", "Sample: Case A (stalled)") + label("b", "Sample: Case B (healthy)") + (state.files.custom ? label("custom", "My uploaded data") : "") + "</div>" +
+        '<div class="panel"><h2>Data source</h2><div class="toolbar">' + label("a", "Sample: Case A (stalled)") + label("b", "Sample: Case B (healthy)") + (state.files.custom ? label("custom", state.files.custom.short) : "") + "</div>" +
           '<h3 style="margin-top:8px">Upload your own files</h3>' +
           '<div class="form-grid" style="grid-template-columns:1fr"><div class="field"><label>suppliers.csv</label><input type="file" accept=".csv" id="f_suppliers"></div><div class="field"><label>usage.csv</label><input type="file" accept=".csv" id="f_usage"></div><div class="field"><label>alerts.csv</label><input type="file" accept=".csv" id="f_alerts"></div></div>' +
           '<div class="toolbar" style="margin-top:10px"><button class="btn primary" id="useUpload">Use these files</button><span class="small muted">Files are read in your browser only. Nothing is uploaded anywhere.</span></div>' +
           (state.importError ? '<div class="callout bad" style="margin-top:10px">' + esc(state.importError) + "</div>" : "") +
           (state.importMsg ? '<div class="ok-note" style="margin-top:8px">' + esc(state.importMsg) + "</div>" : "") +
         "</div>" +
-        '<div class="panel"><h2>Expected file layout</h2><table class="t"><tr><th>File</th><th>Columns</th><th>SAP source (to be validated)</th></tr>' +
-          "<tr><td>suppliers.csv</td><td>vendor_id, name, country, tax_id, critical (0/1), sole_source (0/1)</td><td>Vendor master LFA1/LFB1; Business One OCRD</td></tr>" +
-          "<tr><td>usage.csv</td><td>week, active_users, feed_ok (0/1)</td><td>Fiori usage analytics; job schedule log</td></tr>" +
-          "<tr><td>alerts.csv</td><td>week, vendor_id, acted (0/1), days_to_action</td><td>Tool alert log joined to purchasing document changes</td></tr></table>" +
-          '<p class="small muted" style="margin-top:8px">Critical suppliers are marked by purchasing (for example by spend or sole-source status). See docs/sap_mapping.md in the repository.</p></div>' +
+        '<div class="panel"><h2>Expected file layout</h2><table class="t"><tr><th>File</th><th>Columns</th><th>Typical ERP source</th></tr>' +
+          "<tr><td>suppliers.csv</td><td>vendor_id, name, country, tax_id, critical (0/1), sole_source (0/1)</td><td>Vendor master data</td></tr>" +
+          "<tr><td>usage.csv</td><td>week, active_users, feed_ok (0/1)</td><td>Usage analytics; export job log</td></tr>" +
+          "<tr><td>alerts.csv</td><td>week, vendor_id, acted (0/1), days_to_action</td><td>Tool alert log joined to purchase-order changes</td></tr></table>" +
+          '<p class="small muted" style="margin-top:8px">Critical suppliers are marked by purchasing (for example by spend or sole-source status). See docs/data_sources.md in the repository.</p></div>' +
       "</div>" +
+      erpPanel() +
       (ds.warnings.length ? '<div class="callout" style="margin-top:16px"><strong>' + ds.warnings.length + " warning(s):</strong> " + ds.warnings.slice(0, 5).map(esc).join("; ") + "</div>" : "") +
       '<div class="grid g-8-4" style="margin-top:16px"><div class="panel"><h2>Supplier master-data check (critical suppliers)</h2>' +
         '<p>' + q.criticalClean + " of " + q.criticalTotal + " critical suppliers are clean (<strong>D1 = " + fmt("D1", cur.c.measured.D1) + "</strong>). A supplier fails if the tax ID is missing, shared with another vendor, or the name duplicates another vendor.</p>" +
@@ -445,6 +504,30 @@
       } catch (e) { state.importError = e.message; state.importMsg = null; }
       render();
     };
+  }
+  function erpPanel() {
+    const map = [["Vendor master", "vendor_id, name, country, tax_id", "Who the supplier is; tax number and name drive the D1 check"],
+      ["Marked by purchasing", "critical", "Critical suppliers, for example by spend or risk (1 or 0)"],
+      ["Source list", "sole_source", "Parts with only one approved source (1 or 0)"],
+      ["Usage log of the AI tool", "week, active_users", "Users who opened the tool each week"],
+      ["Scheduled export job", "feed_ok", "Whether the weekly data export ran without manual work"],
+      ["Alert log + purchase-order changes", "acted, days_to_action", "Whether an alert led to an action, and how fast"]];
+    return '<h2 class="section-title">From the ERP to this app</h2><div class="grid g-7-5">' +
+      '<div class="panel"><h2>Monthly export flow</h2>' + flowErpSvg() +
+        '<p class="small muted" style="margin-top:6px">Any ERP that can export vendor master data, purchase orders and a usage log works. A small scheduled job produces the three files once a month.</p></div>' +
+      '<div class="panel"><h2>What each file contains</h2><table class="t"><tr><th>Source in the ERP</th><th>App field</th><th>Meaning</th></tr>' + map.map((m) => "<tr><td>" + esc(m[0]) + "</td><td><code class=\"field\">" + esc(m[1]) + "</code></td><td class=\"small\">" + esc(m[2]) + "</td></tr>").join("") + "</table></div></div>";
+  }
+  function flowErpSvg() {
+    const box = (x, y, w, h, a, b, main) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="' + (main ? "#e5f0fa" : "#fff") + '" stroke="' + (main ? "#0a6ed1" : "#b0b8c0") + '" stroke-width="' + (main ? 2 : 1.2) + '"/><text x="' + (x + w / 2) + '" y="' + (y + h / 2 - 2) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#32363a">' + a + '</text><text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 14) + '" text-anchor="middle" font-size="10.5" fill="#6a6d70">' + b + "</text>";
+    const ar = (d) => '<path d="' + d + '" fill="none" stroke="#6a6d70" stroke-width="1.4" marker-end="url(#sa)"/>';
+    return '<svg viewBox="0 0 760 230" width="100%" role="img" aria-label="ERP data to monthly export to tracker to tiles, action plan and trend">' +
+      '<defs><marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6a6d70"/></marker></defs>' +
+      box(8, 14, 150, 54, "Vendor master", "suppliers") + box(8, 80, 150, 54, "Purchase orders", "alerts acted on") + box(8, 146, 150, 54, "Tool usage log", "active users") +
+      box(215, 60, 140, 100, "Monthly export", "3 CSV files") +
+      box(410, 60, 140, 100, "This tracker", "5 indicators calculated", true) +
+      box(605, 14, 146, 54, "Home tiles", "status and KPIs") + box(605, 80, 146, 54, "Action plan", "owner, due, status") + box(605, 146, 146, 54, "Monthly trend", "snapshots") +
+      ar("M158 41 H190 V100 H213") + ar("M158 107 H213") + ar("M158 173 H190 V120 H213") + ar("M355 110 H408") + ar("M550 100 H580 V41 H603") + ar("M550 110 H603") + ar("M550 120 H580 V173 H603") +
+      "</svg>";
   }
   function defaultAttrs(ds) {
     const ind = {};
@@ -540,7 +623,7 @@
     view.innerHTML =
       '<div class="grid g-8-4"><div class="panel"><h2>New expert rating</h2>' +
         '<p class="small muted">Use this while an expert looks at the demo. Ratings are 1 (strongly disagree) to 5 (strongly agree). The same five criteria are in the expert form.</p>' +
-        '<div class="form-grid"><div class="field"><label>Expert (role or code, no real name needed)</label><input id="ev_who" placeholder="e.g. E1, SAP consultant"></div><div class="field"><label>Minutes needed to apply the framework</label><input id="ev_min" type="number" min="0"></div></div>' +
+        '<div class="form-grid"><div class="field"><label>Expert (role or code, no real name needed)</label><input id="ev_who" placeholder="e.g. E1, ERP consultant"></div><div class="field"><label>Minutes needed to apply the framework</label><input id="ev_min" type="number" min="0"></div></div>' +
         '<table class="t" style="margin-top:10px">' + M.EVAL_CRITERIA.map((c) => "<tr><td><strong>" + c.label + '</strong><div class="small muted">' + esc(c.hint) + '</div></td><td style="width:90px"><select class="small" data-crit="' + c.id + '"><option value="">-</option>' + [1, 2, 3, 4, 5].map((n) => "<option>" + n + "</option>").join("") + "</select></td></tr>").join("") + "</table>" +
         '<div class="field" style="margin-top:10px"><label>Comments and suggested changes</label><textarea id="ev_note"></textarea></div>' +
         '<div class="toolbar" style="margin-top:10px"><button class="btn primary" id="ev_save">Save rating</button><span class="err" id="ev_err"></span></div></div>' +
@@ -605,7 +688,7 @@
   }
 
   // ---------- navigation
-  const RENDER = { dashboard: renderDashboard, start: renderStart, usecase: renderUseCase, framework: renderFramework, data: renderData, assessment: renderAssessment, actions: renderActions, evaluation: renderEvaluation, settings: renderSettings };
+  const RENDER = { about: renderAbout, home: renderHome, dashboard: renderDashboard, start: renderStart, usecase: renderUseCase, framework: renderFramework, data: renderData, assessment: renderAssessment, actions: renderActions, evaluation: renderEvaluation, settings: renderSettings };
 
   function setCase(key) {
     if (key === "custom" && !state.files.custom) return;
@@ -618,18 +701,18 @@
     document.getElementById("pageTitle").textContent = p.title;
     document.getElementById("pageSub").textContent = p.sub;
     document.getElementById("nav").innerHTML = PAGES.map((x, i) =>
-      (i === 0 ? '<div class="sep">Overview</div>' : i === 4 ? '<div class="sep">Assess</div>' : i === 7 ? '<div class="sep">Evaluate</div>' : "") +
+      (x.id === 'about' ? '<div class="sep">Overview</div>' : x.id === 'data' ? '<div class="sep">Assess</div>' : x.id === 'evaluation' ? '<div class="sep">Evaluate</div>' : "") +
       '<a href="#' + x.id + (state.caseKey === "a" ? "" : "?case=" + state.caseKey) + '" class="' + (x.id === p.id ? "active" : "") + '"><span class="num">' + x.n + "</span>" + x.title + "</a>").join("");
-    const keys = [["a", "A: Stalled pilot"], ["b", "B: Healthy control"]].concat(state.files.custom ? [["custom", "My data"]] : []);
+    const keys = [["a", "A: Stalled pilot"], ["b", "B: Healthy control"]].concat(state.files.custom ? [["custom", state.files.custom.short]] : []);
     document.getElementById("caseSeg").innerHTML = keys.map((k) => '<button data-case="' + k[0] + '" class="' + (state.caseKey === k[0] ? "on" : "") + '">' + k[1] + "</button>").join("");
     document.querySelectorAll("#caseSeg button").forEach((b) => (b.onclick = () => setCase(b.dataset.case)));
-    document.getElementById("sourceBadge").textContent = state.caseKey === "custom" ? "Your data" : "Synthetic data";
+    document.getElementById("sourceBadge").textContent = state.caseKey === "custom" ? "Loaded data" : "Synthetic data";
     try { RENDER[p.id](); }
     catch (e) { view.innerHTML = '<div class="callout bad"><strong>This screen could not be drawn.</strong> ' + esc(e.message) + ' <a href="#data">Check the data import</a>.</div>'; }
   }
   function route() {
     const h = location.hash.replace(/^#/, ""), parts = h.split("?");
-    state.page = RENDER[parts[0]] ? parts[0] : "dashboard";
+    state.page = RENDER[parts[0]] ? parts[0] : "about";
     const m = /case=(\w+)/.exec(parts[1] || "");
     const want = m ? m[1] : "a";
     if (want !== state.caseKey && (want !== "custom" || state.files.custom) && state.files[want]) { state.caseKey = want; state.useManual = false; state.manual = null; }

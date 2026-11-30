@@ -2,13 +2,13 @@
 
 Demo app for the MBA thesis "From Pilot to Practice". It turns the thesis framework (four steps: Choose, Check, Fix, Confirm; six areas: Technological, Data, Organisational, Process, Governance, Environmental) into a working tool, applied to a fictional use case: an AI supplier-risk early-warning tool at Rheinfeld Components GmbH.
 
-All data is synthetic. Thresholds, area weights and effort values are framework **v0** starting values, to be calibrated with the expert evaluation. SAP table names in `docs/sap_mapping.md` are unverified and need review by an SAP consultant.
+All data is synthetic. Thresholds, area weights and effort values are framework **v0** starting values, to be calibrated with the expert evaluation. Where each indicator comes from is in `docs/data_sources.md`.
 
 ## Open the app
 
 Double-click `app/index.html`. No installation, no server, no internet. Use the Case switch (A stalled, B healthy).
 
-Screens: Dashboard, Where to start, Use case, Framework, Data import, Assessment, Action plan, Expert evaluation, Settings.
+Screens: Home, Dashboard, Where to start, Use case, Framework, Data import, Assessment, Action plan, Expert evaluation, Settings.
 
 ## How it works
 
