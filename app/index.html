@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From pilot to practice: AI in SME purchasing</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#5b5b5b; --line:#d9d9d9; --accent:#1f5fae;
+          --red:#f6d5d5; --redk:#8a1c1c; --amber:#f7e3bd; --amberk:#7a4d00; --green:#d7efd3; --greenk:#1d5a18; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#fafaf8; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:20px 28px 0; }
+  header h1 { margin:0 0 4px; font-size:22px; }
+  header p { margin:0 0 14px; color:var(--muted); font-size:14px; }
+  nav.tabs { display:flex; gap:4px; }
+  nav.tabs button { border:1px solid transparent; border-bottom:none; background:none; padding:10px 16px; font-size:15px; cursor:pointer; border-radius:8px 8px 0 0; color:var(--muted); }
+  nav.tabs button[aria-selected="true"] { background:#fafaf8; border-color:var(--line); color:var(--ink); font-weight:600; }
+  main { max-width:1040px; margin:0 auto; padding:24px 28px 60px; }
+  section[hidden] { display:none; }
+  h2 { font-size:19px; margin:28px 0 8px; }
+  h2:first-child { margin-top:0; }
+  h3 { font-size:16px; margin:20px 0 6px; }
+  p, li { line-height:1.5; }
+  table { border-collapse:collapse; width:100%; background:#fff; margin:8px 0 14px; font-size:14px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#f2f2ef; font-weight:600; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:12px 0; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:600; }
+  .status-integrated { background:var(--green); color:var(--greenk); }
+  .status-stalled { background:var(--red); color:var(--redk); }
+  .status-pilot { background:var(--amber); color:var(--amberk); }
+  .area { border-radius:10px; padding:12px 14px; border:1px solid transparent; }
+  .area .name { font-weight:600; }
+  .area .light { font-size:13px; margin-top:4px; }
+  .area.red { background:var(--red); color:var(--redk); }
+  .area.amber { background:var(--amber); color:var(--amberk); }
+  .area.green { background:var(--green); color:var(--greenk); }
+  .controls { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px 14px; }
+  .controls label { font-size:13px; display:flex; flex-direction:column; gap:4px; }
+  .controls input, .controls select { padding:6px 8px; border:1px solid #bbb; border-radius:6px; font-size:14px; background:#fff; }
+  .row-red td.c { background:var(--red); } .row-amber td.c { background:var(--amber); } .row-green td.c { background:var(--green); }
+  .btn { border:1px solid var(--accent); background:#fff; color:var(--accent); padding:7px 12px; border-radius:6px; cursor:pointer; font-size:14px; margin-right:6px; }
+  .btn.on { background:var(--accent); color:#fff; }
+  ol.fix li { margin-bottom:8px; }
+  .hidden-note { border-left:4px solid #b45309; background:#fff7ed; padding:10px 14px; margin:10px 0; }
+  svg text { font-family: system-ui, sans-serif; }
+  @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>From pilot to practice: AI in SME purchasing</h1>
+  <p>Use case and framework for a company that wants AI to move from a pilot into daily work. Synthetic example. Fictional company.</p>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="usecase">1. Use case</button>
+    <button role="tab" aria-selected="false" data-tab="framework">2. Framework</button>
+    <button role="tab" aria-selected="false" data-tab="tracker">3. Tracker</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============ 1. USE CASE ============ -->
+<section id="usecase">
+  <h2>Summary</h2>
+  <div class="card">
+    <table>
+      <tr><th style="width:190px">Company</th><td>Rheinfeld Components GmbH (fictional), a mid-sized automotive parts supplier in Germany with 180 employees</td></tr>
+      <tr><th>Department</th><td>Purchasing (5 people), responsible for about 400 suppliers and EUR 24 million of annual spend</td></tr>
+      <tr><th>Business problem</th><td>Supplier delays and disruptions, especially from China, are discovered too late to prevent production stoppages</td></tr>
+      <tr><th>AI solution</th><td>A supplier-risk early-warning tool that scores each critical supplier weekly and alerts buyers when risk rises</td></tr>
+      <tr><th>Users</th><td>Two strategic buyers, one operational buyer, one supply-chain planner, and the head of purchasing</td></tr>
+      <tr><th>Status</th><td>A 16-week pilot gave good results, but six months later the tool is barely used and no decision has been taken</td></tr>
+    </table>
+  </div>
+
+  <h2>Company profile</h2>
+  <table>
+    <tr><th style="width:190px">Industry</th><td>Automotive, tier-2 supplier; family-owned</td></tr>
+    <tr><th>Location</th><td>Baden-Württemberg, Germany</td></tr>
+    <tr><th>Size</th><td>180 employees, EUR 38 million annual turnover (an SME: under 250 employees)</td></tr>
+    <tr><th>Products</th><td>Machined aluminium housings and electronic sub-assemblies for electric-drive modules</td></tr>
+    <tr><th>Customers</th><td>German tier-1 suppliers and one car-maker plant (about 85% of sales)</td></tr>
+    <tr><th>Supplier base</th><td>About 400 active suppliers; 55 are critical (their failure stops production); 18 critical suppliers are in China; 14 are single-source</td></tr>
+    <tr><th>IT systems</th><td>A mid-size ERP for orders and deliveries; spreadsheets for the annual supplier evaluation</td></tr>
+  </table>
+
+  <h2>Department and current process</h2>
+  <p>Purchasing buys materials and components and manages supplier performance and risk. The process in focus is <strong>critical-supplier risk monitoring</strong>. Today it is manual and reactive:</p>
+  <ol>
+    <li>Buyers place orders in the ERP and follow up by email.</li>
+    <li>Delays are noticed when a delivery date is missed.</li>
+    <li>External news (trade restrictions, supplier financial trouble, port delays) reaches the team informally, if at all.</li>
+    <li>Supplier risk is reviewed once a year in a spreadsheet.</li>
+    <li>When a disruption hits, the team reacts with express freight, emergency orders or production rescheduling.</li>
+  </ol>
+
+  <h2>Pain points</h2>
+  <table>
+    <tr><th>Pain point</th><th>Business impact</th><th>Who is affected</th></tr>
+    <tr><td>Late warning on delays: parts from China take 6 to 10 weeks, and delays are seen only when the shipment is already late</td><td>Express freight costs, rescheduled production, risk of line stoppage</td><td>Buyers, planner, production</td></tr>
+    <tr><td>No visibility of dependencies: the team cannot quickly see which parts depend on which supplier or region</td><td>Slow answers to customers during a supply crisis</td><td>Head of purchasing, customers</td></tr>
+    <tr><td>Risk judged by experience: no structured early-warning signals</td><td>Important risks are missed or noticed late</td><td>Buyers</td></tr>
+    <tr><td>Customer pressure: customers ask for proof that supply risk is monitored</td><td>Time-consuming manual reports; risk of losing business</td><td>Head of purchasing, management</td></tr>
+    <tr><td>Too much stock as a safety net</td><td>Cash tied up in inventory</td><td>Planner, finance</td></tr>
+  </table>
+
+  <h2>The AI practice</h2>
+  <p>The tool gives each of the 55 critical suppliers a weekly risk score and alerts buyers when risk rises, so they can act weeks before a delay hits production. <strong>The AI proposes; a buyer always decides.</strong></p>
+  <div class="card">
+    <svg viewBox="0 0 820 250" role="img" aria-label="Data in, AI risk engine, weekly score and alert, buyer decides, action" width="100%">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#777"/></marker></defs>
+      <g fill="#fff" stroke="#777" stroke-width="1.2">
+        <rect x="10" y="20" width="170" height="60" rx="8"/><rect x="10" y="140" width="170" height="70" rx="8"/>
+        <rect x="250" y="60" width="180" height="120" rx="8" fill="#e8f0fb" stroke="#1f5fae" stroke-width="2"/>
+        <rect x="500" y="20" width="150" height="60" rx="8"/><rect x="500" y="140" width="150" height="60" rx="8"/>
+        <rect x="660" y="140" width="150" height="60" rx="8"/><rect x="250" y="210" width="180" height="34" rx="8"/>
+      </g>
+      <g fill="none" stroke="#777" stroke-width="1.3" marker-end="url(#ar)">
+        <path d="M180 50 H248"/><path d="M180 175 H248"/><path d="M430 90 H498"/><path d="M430 150 H498" /><path d="M575 80 V138"/><path d="M650 170 H658"/><path d="M660 205 V225 H430" />
+      </g>
+      <g font-size="14" fill="#1a1a1a">
+        <text x="95" y="45" text-anchor="middle" font-weight="600">ERP data</text>
+        <text x="95" y="63" text-anchor="middle" font-size="12" fill="#5b5b5b">orders, lead times</text>
+        <text x="95" y="165" text-anchor="middle" font-weight="600">External news</text>
+        <text x="95" y="183" text-anchor="middle" font-size="12" fill="#5b5b5b">trade, ports, finance</text>
+        <text x="340" y="105" text-anchor="middle" font-weight="600">AI risk engine</text>
+        <text x="340" y="128" text-anchor="middle" font-size="12">Machine learning on</text>
+        <text x="340" y="144" text-anchor="middle" font-size="12">delivery data; language AI</text>
+        <text x="340" y="160" text-anchor="middle" font-size="12">on news</text>
+        <text x="575" y="45" text-anchor="middle" font-weight="600">Weekly risk score</text>
+        <text x="575" y="63" text-anchor="middle" font-size="12" fill="#5b5b5b">0 to 100 per supplier</text>
+        <text x="575" y="165" text-anchor="middle" font-weight="600">Alert to buyers</text>
+        <text x="575" y="183" text-anchor="middle" font-size="12" fill="#5b5b5b">with top reasons</text>
+        <text x="735" y="165" text-anchor="middle" font-weight="600">Buyer decides</text>
+        <text x="735" y="183" text-anchor="middle" font-size="12" fill="#5b5b5b">act or dismiss</text>
+        <text x="340" y="231" text-anchor="middle" font-weight="600">Action: call supplier, safety stock, second source</text>
+      </g>
+    </svg>
+    <p class="muted">How the AI fits into the purchasing process. The buyer, not the AI, takes the action.</p>
+  </div>
+
+  <h2>Users and beneficiaries</h2>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">Anna, strategic buyer (2 people)</h3><p class="muted">Daily</p><p>Reads alerts, checks the reasons, contacts suppliers, starts second-source searches. <em>Concern:</em> an unexplained score second-guesses her experience.</p></div>
+    <div class="card"><h3 style="margin-top:0">Jonas, operational buyer (1 person)</h3><p class="muted">Weekly</p><p>Checks open orders flagged as at risk and chases confirmations. <em>Concern:</em> needs alerts inside the tools he already uses.</p></div>
+    <div class="card"><h3 style="margin-top:0">Mehmet, supply-chain planner (1 person)</h3><p class="muted">Weekly</p><p>Raises or lowers safety stock for flagged parts. <em>Concern:</em> needs reliable data feeds.</p></div>
+    <div class="card"><h3 style="margin-top:0">Petra, head of purchasing (1 person)</h3><p class="muted">Weekly</p><p>Reviews the risk overview, decides on escalations, reports to management and customers. <em>Concern:</em> needs one clear view of risk and proof of value.</p></div>
+  </div>
+  <p class="muted">Persona names are illustrative. Beneficiaries who gain without using the tool: production planning, finance, management and customers.</p>
+
+  <h2>Current situation and adoption targets</h2>
+  <table>
+    <tr><th>Adoption measure</th><th>During the pilot (16 weeks)</th><th>After the pilot (24 weeks)</th><th>Target for routine use</th></tr>
+    <tr><td>Alerts acted on</td><td>34 of 42 (81%)</td><td>9 of 54 (17%)</td><td>80% or more</td></tr>
+    <tr><td>Median days from alert to action</td><td>3</td><td>10</td><td>3 or fewer</td></tr>
+    <tr><td>Weekly active users (of 5)</td><td>5</td><td>1</td><td>4 or more</td></tr>
+    <tr><td>Weekly ERP data feed completed</td><td>13 of 16 weeks</td><td>8 of 24 weeks</td><td>Every week</td></tr>
+    <tr><td>Named business owner</td><td>Planner (part-time)</td><td>None</td><td>Named owner</td></tr>
+    <tr><td>Decision after the pilot</td><td>n/a</td><td>None taken</td><td>Scale, extend or stop</td></tr>
+  </table>
+  <p>The pilot delivered value: the tool flagged rising lead times at a Chinese casting supplier five weeks before a late shipment. Its value was not measured in money, so no savings figure is claimed.</p>
+
+  <h2>Scope and assumptions</h2>
+  <ul>
+    <li><strong>In scope:</strong> the use and adoption of the AI tool inside purchasing, after it was bought.</li>
+    <li><strong>Out of scope:</strong> how the tool was selected and purchased (vendor comparison, licences, pricing).</li>
+    <li><strong>Company:</strong> fictional, based on typical German mid-sized automotive suppliers. All names and figures are illustrative.</li>
+    <li><strong>Tool:</strong> generic. No specific vendor is assumed.</li>
+  </ul>
+
+  <h2>Evaluator view: why the pilot stalled</h2>
+  <div class="card">
+    <p>The causes below are hidden from the first read. Experts should try to find them using the framework first.</p>
+    <p><button class="btn" id="toggleCauses">Show the hidden causes</button></p>
+    <div id="causes" hidden>
+      <ul>
+        <li><strong>Technological:</strong> no live link to the ERP; someone must export a file each week. Alerts arrive by email, outside the buyers' daily screen.</li>
+        <li><strong>Data:</strong> 16 of 55 critical suppliers have duplicate or incomplete master data, so news is matched to the wrong supplier. No data owner, and no record of sub-suppliers for the Chinese parts.</li>
+        <li><strong>Organisational:</strong> no named owner after the planner moved. Two buyers were never trained and fear the score second-guesses them. The budget is renewed yearly and the benefit has not been measured.</li>
+        <li><strong>Process:</strong> the alert is not part of the weekly purchasing meeting or stock planning. No response time is defined.</li>
+        <li><strong>Governance:</strong> the score is not explained, so buyers distrust it. No rule says who may re-source or raise safety stock. Data protection was not cleared for external news. No decision log.</li>
+        <li><strong>Environmental:</strong> customers ask for transparency (an enabler). Chinese suppliers are reluctant to share sub-supplier data. Export-control rules change often. The tool vendor is small.</li>
+      </ul>
+      <p class="muted">Expected diagnosis: no owner, the alert not in the weekly routine, and poor master data. First fixes: name an owner, put the alert in the weekly purchasing meeting, clean the data of the 55 critical suppliers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. FRAMEWORK ============ -->
+<section id="framework" hidden>
+  <h2>What the framework does</h2>
+  <p>The framework shows where an AI initiative is stuck between pilot and routine use, what to fix first, and whether the tool is integrated. It works in four steps:</p>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">1. Choose</h3><p>Pick the purchasing activity to start with, and decide how much the AI decides alone: automate, augment or assist.</p></div>
+    <div class="card"><h3 style="margin-top:0">2. Check</h3><p>Go through six areas with two or three yes/no or measured questions each.</p></div>
+    <div class="card"><h3 style="margin-top:0">3. Fix</h3><p>For each red or amber answer, take the standard fix and do the most important one first.</p></div>
+    <div class="card"><h3 style="margin-top:0">4. Confirm</h3><p>Run the four-part integration test: regular use, connected data, a named owner, and independence from the project team.</p></div>
+  </div>
+
+  <h2>Six areas and their indicators</h2>
+  <table>
+    <tr><th>Area</th><th>Indicators</th><th>Rule for red / amber / green</th></tr>
+    <tr><td>Technological</td><td>T1 weeks the data feed ran without manual work; T2 alert in the buyer's daily tool</td><td>T1: 90%+ / 60–89% / below 60%. T2: yes / partly / no</td></tr>
+    <tr><td>Data</td><td>D1 critical suppliers with clean master data; D2 named data owner</td><td>D1: 95%+ / 80–94% / below 80%. D2: yes / no</td></tr>
+    <tr><td>Organisational</td><td>O1 named owner; O2 weekly active users; O3 budget decision recorded; O4 users trained</td><td>O2: 75%+ / 50–74% / below 50%. O4: all / some / none</td></tr>
+    <tr><td>Process</td><td>P1 alerts acted on; P2 median days from alert to action; P3 alert step in the weekly routine</td><td>P1: 80%+ / 50–79% / below 50%. P2: 3 or fewer / 4–7 / more than 7</td></tr>
+    <tr><td>Governance</td><td>G1 human-review rule; G2 decision log; G3 score explanation shown; G4 data-protection check</td><td>Yes / no for each</td></tr>
+    <tr><td>Environmental</td><td>E1 customer or regulator requirement; E2 suppliers share the data; E3 vendor continuity risk</td><td>E1: enabler counts green. E2: yes / partly / no. E3: low / medium / high</td></tr>
+  </table>
+
+  <h2>The integration test (Rule A)</h2>
+  <p>An initiative is <strong>integrated</strong> only if all four hold: it is used by at least half the intended users in 6 of the last 8 weeks and at least half of alerts are acted on (recurring use); the data feed works at 90% or more (connected); a named owner exists; and no key task depends on the project team. It is <strong>stalled</strong> if the planned end has passed with no decision. Otherwise it is still a <strong>pilot</strong>.</p>
+
+  <h2>Fix first (Rule C)</h2>
+  <p>Priority = severity (red 2, amber 1) × area role (0 to 3, how much the area contributed) ÷ effort (1 to 3). The top three actions form the fix-first list. Each red or amber indicator triggers a standard action from the fix catalogue, shown in the tracker.</p>
+  <p class="muted">Open point for the supervisor: under these rules, owner, training and weekly-meeting actions outrank clean master data for the Case A example. See the tracker for the live result.</p>
+
+  <h2>How the framework and the use case fit together</h2>
+  <table>
+    <tr><th>Framework step</th><th>Applied to the Rheinfeld use case</th></tr>
+    <tr><td>Choose</td><td>Critical-supplier risk monitoring; the AI automates nothing alone, a buyer decides (augment)</td></tr>
+    <tr><td>Check</td><td>Stalled pilot: alerts 17% acted on after the pilot, no named owner, feed done 8 of 24 weeks</td></tr>
+    <tr><td>Fix</td><td>Name an owner; put the alert into the weekly purchasing meeting; clean master data of the 55 critical suppliers</td></tr>
+    <tr><td>Confirm</td><td>Not integrated: recurring use, connected feed, owner and independence from the project team all fail</td></tr>
+  </table>
+</section>
+
+<!-- ============ 3. TRACKER ============ -->
+<section id="tracker" hidden>
+  <h2>Run the framework on a case</h2>
+  <p>Load a synthetic case, or enter your own values. The status, the six areas and the fix-first list update as you change any value.</p>
+  <p>
+    <button class="btn" data-case="a">Case A: stalled pilot</button>
+    <button class="btn" data-case="b">Case B: healthy control</button>
+  </p>
+
+  <div class="card">
+    <h3 style="margin-top:0">Result</h3>
+    <p><span id="status" class="pill"></span></p>
+    <div class="grid3" id="areas"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Fix first</h3>
+    <ol class="fix" id="fixes"></ol>
+  </div>
+
+  <h2>Inputs</h2>
+  <div class="card">
+    <h3 style="margin-top:0">Indicators</h3>
+    <div class="controls" id="indicatorInputs"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Weekly active users (last 8 weeks, of the intended users)</h3>
+    <div class="controls" id="usageInputs"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Settings and area roles</h3>
+    <div class="controls" id="settingsInputs"></div>
+  </div>
+
+  <h2>Indicator readings</h2>
+  <table id="readings"></table>
+</section>
+
+</main>
+
+<script src="rules.js"></script>
+<script src="cases.js"></script>
+<script>
+(function () {
+  const R = window.IntegrationRules;
+  const C = window.IntegrationCases;
+  const $ = (id) => document.getElementById(id);
+
+  // ---- tabs
+  document.querySelectorAll("nav.tabs button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", "false"));
+      btn.setAttribute("aria-selected", "true");
+      ["usecase", "framework", "tracker"].forEach((s) => { $(s).hidden = (s !== btn.dataset.tab); });
+    });
+  });
+
+  // ---- hidden causes toggle
+  $("toggleCauses").addEventListener("click", () => {
+    const box = $("causes");
+    box.hidden = !box.hidden;
+    $("toggleCauses").textContent = box.hidden ? "Show the hidden causes" : "Hide the hidden causes";
+  });
+
+  // ---- indicator metadata for the form
+  const IND = [
+    { code: "T1", label: "T1 Weeks the data feed ran without manual work (%)", type: "pct" },
+    { code: "T2", label: "T2 Alert appears in the buyer's daily tool", type: "ynp" },
+    { code: "D1", label: "D1 Critical suppliers with clean master data (%)", type: "pct" },
+    { code: "D2", label: "D2 Named data owner", type: "yn" },
+    { code: "O1", label: "O1 Named owner of the initiative", type: "yn" },
+    { code: "O2", label: "O2 Weekly active users, share of intended (%)", type: "pct" },
+    { code: "O3", label: "O3 Budget decision recorded", type: "yn" },
+    { code: "O4", label: "O4 Users trained", type: "opt", opts: ["all", "some", "none"] },
+    { code: "P1", label: "P1 Alerts acted on (%)", type: "pct" },
+    { code: "P2", label: "P2 Median days from alert to action", type: "num" },
+    { code: "P3", label: "P3 Alert step in the weekly routine", type: "yn" },
+    { code: "G1", label: "G1 Human-review rule", type: "yn" },
+    { code: "G2", label: "G2 Decision log and model monitoring", type: "yn" },
+    { code: "G3", label: "G3 Score explanation shown", type: "yn" },
+    { code: "G4", label: "G4 Data-protection check done", type: "yn" },
+    { code: "E1", label: "E1 Customer or regulator requirement", type: "opt", opts: ["enabler", "none"] },
+    { code: "E2", label: "E2 Suppliers share the data needed", type: "ynp" },
+    { code: "E3", label: "E3 Vendor continuity risk", type: "opt", opts: ["low", "medium", "high"] },
+  ];
+  const AREA_NAMES = R.AREAS;
+  const ROLE_NAMES = AREA_NAMES;
+
+  function fieldFor(item, value) {
+    const wrap = document.createElement("label");
+    wrap.textContent = item.label;
+    let el;
+    if (item.type === "pct" || item.type === "num") {
+      el = document.createElement("input");
+      el.type = "number"; el.step = "0.1"; el.min = "0";
+      el.value = value;
+    } else {
+      el = document.createElement("select");
+      const opts = item.type === "ynp" ? ["yes", "partly", "no"]
+                 : item.type === "yn" ? ["yes", "no"] : item.opts;
+      opts.forEach((o) => {
+        const op = document.createElement("option");
+        op.value = o; op.textContent = o;
+        if (o === value) op.selected = true;
+        el.appendChild(op);
+      });
+    }
+    el.dataset.code = item.code;
+    el.addEventListener("input", recompute);
+    el.addEventListener("change", recompute);
+    wrap.appendChild(el);
+    return wrap;
+  }
+
+  function numberField(labelText, value, attr, min, max) {
+    const wrap = document.createElement("label");
+    wrap.textContent = labelText;
+    const el = document.createElement("input");
+    el.type = "number"; el.min = min; el.max = max; el.step = "1";
+    el.value = value; el.dataset.attr = attr;
+    el.addEventListener("input", recompute);
+    wrap.appendChild(el);
+    return wrap;
+  }
+
+  function selectField(labelText, value, attr, options) {
+    const wrap = document.createElement("label");
+    wrap.textContent = labelText;
+    const el = document.createElement("select");
+    el.dataset.attr = attr;
+    options.forEach((o) => {
+      const op = document.createElement("option");
+      op.value = String(o.value); op.textContent = o.label;
+      if (String(o.value) === String(value)) op.selected = true;
+      el.appendChild(op);
+    });
+    el.addEventListener("change", recompute);
+    wrap.appendChild(el);
+    return wrap;
+  }
+
+  const YESNO = [{ value: "true", label: "yes" }, { value: "false", label: "no" }];
+
+  function buildForms(caseData) {
+    const ind = $("indicatorInputs"); ind.innerHTML = "";
+    IND.forEach((item) => ind.appendChild(fieldFor(item, caseData.indicators[item.code])));
+
+    const usage = $("usageInputs"); usage.innerHTML = "";
+    caseData.rule_a.weekly_active.forEach((n, i) => {
+      usage.appendChild(numberField("Week " + (i + 1) + " (oldest first)", n, "week" + i, 0, 999));
+    });
+
+    const s = $("settingsInputs"); s.innerHTML = "";
+    s.appendChild(numberField("Intended users", caseData.rule_a.intended_users, "intended", 1, 999));
+    s.appendChild(selectField("Named owner exists", caseData.rule_a.owner_named, "owner", YESNO));
+    s.appendChild(selectField("Project team still needed", caseData.rule_a.project_team_needed, "team", YESNO));
+    s.appendChild(selectField("Planned end has passed", caseData.rule_a.planned_end_passed, "ended", YESNO));
+    s.appendChild(selectField("Decision recorded", caseData.rule_a.decision_recorded, "decision", YESNO));
+    ROLE_NAMES.forEach((area) => {
+      const roles = [0, 1, 2, 3].map((v) => ({ value: v, label: String(v) }));
+      s.appendChild(selectField("Role of " + area + " (0 to 3)", caseData.roles[area], "role:" + area, roles));
+    });
+  }
+
+  function readCase() {
+    const indicators = {};
+    document.querySelectorAll("#indicatorInputs [data-code]").forEach((el) => {
+      const code = el.dataset.code;
+      const item = IND.find((i) => i.code === code);
+      if (item.type === "pct" || item.type === "num") indicators[code] = parseFloat(el.value) || 0;
+      else indicators[code] = el.value;
+    });
+    const weekly = [];
+    document.querySelectorAll("#usageInputs input").forEach((el) => weekly.push(parseInt(el.value, 10) || 0));
+    const get = (attr) => document.querySelector('[data-attr="' + attr + '"]').value;
+    const roles = {};
+    AREA_NAMES.forEach((area) => { roles[area] = parseInt(get("role:" + area), 10); });
+    return {
+      name: "Your inputs",
+      indicators: indicators,
+      roles: roles,
+      rule_a: {
+        weekly_active: weekly,
+        intended_users: parseInt(get("intended"), 10) || 1,
+        alert_acted_share: indicators.P1,
+        t1: indicators.T1,
+        owner_named: get("owner") === "true",
+        project_team_needed: get("team") === "true",
+        planned_end_passed: get("ended") === "true",
+        decision_recorded: get("decision") === "true",
+      },
+    };
+  }
+
+  const LABEL = { red: "Red", amber: "Amber", green: "Green" };
+  const STATUS = {
+    integrated: ["status-integrated", "Integrated: routine use"],
+    stalled: ["status-stalled", "Stalled: planned end passed, no decision"],
+    pilot: ["status-pilot", "Still a pilot"],
+  };
+
+  function text(el, s) { el.textContent = s; }
+
+  function recompute() {
+    const caseData = readCase();
+    const res = R.evaluate(caseData);
+
+    const st = $("status");
+    st.className = "pill " + STATUS[res.status][0];
+    text(st, STATUS[res.status][1]);
+
+    const areas = $("areas"); areas.innerHTML = "";
+    AREA_NAMES.forEach((area) => {
+      const c = res.areas[area];
+      const box = document.createElement("div");
+      box.className = "area " + c;
+      const n = document.createElement("div"); n.className = "name"; n.textContent = area;
+      const l = document.createElement("div"); l.className = "light"; l.textContent = LABEL[c];
+      box.appendChild(n); box.appendChild(l); areas.appendChild(box);
+    });
+
+    const fixes = $("fixes"); fixes.innerHTML = "";
+    if (!res.fixFirst.length) {
+      const li = document.createElement("li"); li.textContent = "No action: monitor.";
+      fixes.appendChild(li);
+    }
+    res.fixFirst.forEach((a) => {
+      const li = document.createElement("li");
+      li.textContent = a.action + " ";
+      const m = document.createElement("span"); m.className = "muted";
+      m.textContent = "(area: " + a.area + ", priority " + a.priority.toFixed(1) + ", effort " + a.effort + ")";
+      li.appendChild(m); fixes.appendChild(li);
+    });
+
+    const rows = ["<tr><th>Code</th><th>Reading</th><th>Light</th></tr>"];
+    IND.forEach((item) => {
+      const c = res.colours[item.code];
+      const v = caseData.indicators[item.code];
+      rows.push("<tr class='row-" + c + "'><td>" + item.code + "</td><td>" + String(v) +
+        "</td><td class='c'>" + LABEL[c] + "</td></tr>");
+    });
+    $("readings").innerHTML = rows.join("");
+  }
+
+  function loadCase(key) {
+    const caseData = JSON.parse(JSON.stringify(C.CASES[key]));
+    buildForms(caseData);
+    recompute();
+    document.querySelectorAll("[data-case]").forEach((b) => b.classList.toggle("on", b.dataset.case === key));
+  }
+
+  document.querySelectorAll("[data-case]").forEach((b) => {
+    b.addEventListener("click", () => loadCase(b.dataset.case));
+  });
+
+  loadCase("a");
+})();
+</script>
+</body>
+</html>

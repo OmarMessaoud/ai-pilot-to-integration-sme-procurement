@@ -19,6 +19,20 @@ integration of an AI tool, not its prediction quality.
 
 Thresholds and weights are starting values to be calibrated by the expert evaluation.
 
+## Web app (no command line needed)
+
+Open `app/index.html` in any browser. It has three tabs:
+
+1. **Use case:** the Rheinfeld case for purchasing and the AI tool, with the AI flow diagram,
+   user personas, pilot results and scope. The hidden causes sit behind a button for evaluators.
+2. **Framework:** the four steps, the six areas, the integration test, the fix rule and how the
+   framework applies to the case.
+3. **Tracker:** load Case A or Case B, or edit any value. The status, six colour-coded areas and
+   fix-first list update live.
+
+The app reads `app/rules.js` and `app/cases.js`. `node --test tests/app_rules.test.js` checks it
+against the same results as the Python code.
+
 ## Use it
 
 Each company fills in three plain files (copy `data/template/`):
