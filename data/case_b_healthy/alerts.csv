@@ -1,103 +1,103 @@
-week,vendor_id,acted,days_to_action
-1,V042,1,5
-1,V012,1,3
-1,V016,1,2
-2,V041,1,4
-2,V014,1,3
-2,V017,0,
-3,V047,1,5
-3,V037,1,2
-3,V024,1,3
-4,V007,1,2
-4,V033,1,3
-5,V047,1,2
-5,V021,1,4
-5,V028,1,3
-6,V055,1,4
-6,V034,1,4
-6,V026,0,
-7,V045,1,5
-7,V044,1,4
-7,V042,1,2
-8,V012,1,2
-8,V021,1,4
-9,V047,1,3
-9,V049,1,2
-9,V039,0,
-10,V047,1,4
-10,V052,1,4
-10,V055,1,1
-11,V019,1,3
-11,V046,1,2
-11,V005,1,4
-12,V032,1,1
-12,V001,1,2
-13,V042,1,1
-13,V034,1,3
-13,V042,0,
-14,V023,1,1
-14,V012,1,2
-14,V018,1,5
-15,V023,1,3
-15,V039,1,1
-15,V007,0,
-16,V014,1,5
-16,V046,1,4
-17,V021,1,2
-17,V010,1,3
-17,V043,1,3
-18,V047,1,3
-18,V005,0,
-19,V049,1,1
-19,V028,1,2
-19,V011,1,1
-20,V055,1,2
-20,V043,1,2
-21,V036,1,2
-21,V035,1,2
-21,V027,0,
-22,V038,1,2
-22,V016,1,2
-23,V008,1,3
-23,V042,1,2
-23,V028,1,2
-24,V022,1,2
-24,V002,0,
-25,V023,1,2
-25,V012,1,2
-25,V039,1,2
-26,V002,1,3
-26,V055,1,1
-27,V030,1,3
-27,V044,1,2
-27,V028,0,
-28,V014,1,2
-28,V032,1,1
-29,V042,1,3
-29,V028,1,3
-29,V022,1,1
-30,V047,1,2
-30,V042,0,
-31,V005,1,3
-31,V055,1,1
-31,V051,1,2
-32,V048,1,3
-32,V021,1,1
-33,V041,1,1
-33,V033,1,2
-33,V008,0,
-34,V010,1,1
-34,V033,1,2
-35,V054,1,2
-35,V009,1,3
-35,V054,1,1
-36,V004,1,2
-36,V021,0,
-37,V003,1,3
-37,V053,1,3
-38,V022,1,2
-38,V031,1,2
-39,V041,1,1
-39,V005,0,
-40,V004,1,2
-40,V040,1,1
+week,vendor_id,acted,days_to_action,score,drivers
+1,V042,1,5,70,Single source; Negative news; Late deliveries
+1,V012,1,3,61,Port congestion; Lead time rising; Late deliveries
+1,V016,1,2,71,Late deliveries; Lead time rising; Financial stress
+2,V041,1,4,67,Financial stress; Lead time rising; Late deliveries
+2,V014,1,3,85,Single source; Financial stress; Late deliveries
+2,V017,0,,86,Late deliveries; Single source
+3,V047,1,5,86,Negative news; Port congestion; Single source
+3,V037,1,2,93,Financial stress; Port congestion; Single source
+3,V024,1,3,73,Late deliveries; Lead time rising
+4,V007,1,2,60,Financial stress; Port congestion; Lead time rising
+4,V033,1,3,63,Port congestion; Single source
+5,V047,1,2,57,Lead time rising; Financial stress
+5,V021,1,4,84,Financial stress; Negative news; Port congestion
+5,V028,1,3,80,Financial stress; Late deliveries; Lead time rising
+6,V055,1,4,94,Late deliveries; Port congestion; Single source
+6,V034,1,4,84,Financial stress; Single source
+6,V026,0,,68,Lead time rising; Financial stress; Late deliveries
+7,V045,1,5,92,Negative news; Lead time rising
+7,V044,1,4,57,Lead time rising; Financial stress
+7,V042,1,2,95,Financial stress; Single source; Negative news
+8,V012,1,2,88,Port congestion; Lead time rising; Single source
+8,V021,1,4,61,Lead time rising; Negative news; Financial stress
+9,V047,1,3,81,Negative news; Financial stress
+9,V049,1,2,73,Financial stress; Single source
+9,V039,0,,80,Port congestion; Lead time rising
+10,V047,1,4,87,Late deliveries; Financial stress
+10,V052,1,4,65,Single source; Port congestion; Late deliveries
+10,V055,1,1,66,Late deliveries; Negative news; Single source
+11,V019,1,3,87,Negative news; Single source
+11,V046,1,2,58,Port congestion; Lead time rising; Single source
+11,V005,1,4,73,Port congestion; Single source; Financial stress
+12,V032,1,1,87,Negative news; Financial stress
+12,V001,1,2,69,Lead time rising; Single source
+13,V042,1,1,60,Single source; Lead time rising; Port congestion
+13,V034,1,3,85,Negative news; Port congestion; Late deliveries
+13,V042,0,,90,Financial stress; Port congestion; Late deliveries
+14,V023,1,1,59,Financial stress; Single source
+14,V012,1,2,57,Financial stress; Port congestion; Negative news
+14,V018,1,5,85,Negative news; Late deliveries; Lead time rising
+15,V023,1,3,65,Negative news; Single source
+15,V039,1,1,60,Single source; Lead time rising; Port congestion
+15,V007,0,,74,Negative news; Late deliveries
+16,V014,1,5,72,Port congestion; Negative news; Late deliveries
+16,V046,1,4,88,Single source
+17,V021,1,2,59,Port congestion; Negative news
+17,V010,1,3,57,Port congestion; Late deliveries; Single source
+17,V043,1,3,82,Lead time rising; Negative news
+18,V047,1,3,94,Single source; Negative news; Late deliveries
+18,V005,0,,59,Port congestion; Single source; Late deliveries
+19,V049,1,1,77,Lead time rising; Single source
+19,V028,1,2,67,Negative news; Lead time rising
+19,V011,1,1,93,Negative news; Late deliveries; Financial stress
+20,V055,1,2,55,Single source; Negative news; Port congestion
+20,V043,1,2,85,Port congestion; Lead time rising; Financial stress
+21,V036,1,2,95,Financial stress; Late deliveries; Port congestion
+21,V035,1,2,60,Late deliveries; Single source
+21,V027,0,,85,Port congestion; Financial stress; Late deliveries
+22,V038,1,2,78,Port congestion; Single source
+22,V016,1,2,59,Single source; Port congestion
+23,V008,1,3,60,Financial stress; Port congestion
+23,V042,1,2,94,Lead time rising; Port congestion
+23,V028,1,2,65,Financial stress; Port congestion; Late deliveries
+24,V022,1,2,69,Port congestion; Negative news
+24,V002,0,,68,Late deliveries; Single source
+25,V023,1,2,84,Port congestion
+25,V012,1,2,82,Port congestion; Financial stress; Late deliveries
+25,V039,1,2,94,Lead time rising; Port congestion
+26,V002,1,3,65,Lead time rising; Financial stress
+26,V055,1,1,65,Port congestion; Late deliveries; Lead time rising
+27,V030,1,3,77,Financial stress
+27,V044,1,2,95,Port congestion; Late deliveries; Financial stress
+27,V028,0,,89,Single source; Port congestion
+28,V014,1,2,62,Port congestion; Late deliveries; Financial stress
+28,V032,1,1,75,Financial stress; Single source; Late deliveries
+29,V042,1,3,74,Late deliveries; Port congestion
+29,V028,1,3,86,Port congestion; Single source; Late deliveries
+29,V022,1,1,88,Financial stress; Lead time rising
+30,V047,1,2,84,Single source; Lead time rising; Financial stress
+30,V042,0,,95,Single source; Financial stress; Lead time rising
+31,V005,1,3,81,Port congestion; Financial stress
+31,V055,1,1,95,Single source; Lead time rising; Late deliveries
+31,V051,1,2,74,Lead time rising; Single source; Negative news
+32,V048,1,3,64,Port congestion; Negative news; Financial stress
+32,V021,1,1,82,Lead time rising; Single source; Negative news
+33,V041,1,1,89,Negative news; Financial stress
+33,V033,1,2,73,Single source; Lead time rising
+33,V008,0,,68,Financial stress; Late deliveries
+34,V010,1,1,62,Lead time rising; Port congestion
+34,V033,1,2,79,Port congestion; Lead time rising; Financial stress
+35,V054,1,2,95,Late deliveries; Single source; Negative news
+35,V009,1,3,74,Financial stress; Negative news
+35,V054,1,1,84,Single source; Financial stress; Port congestion
+36,V004,1,2,61,Port congestion; Negative news; Lead time rising
+36,V021,0,,65,Negative news; Port congestion; Single source
+37,V003,1,3,58,Negative news; Lead time rising
+37,V053,1,3,72,Financial stress; Negative news; Port congestion
+38,V022,1,2,71,Negative news; Late deliveries; Lead time rising
+38,V031,1,2,85,Port congestion; Negative news
+39,V041,1,1,84,Negative news; Late deliveries
+39,V005,0,,62,Late deliveries; Negative news
+40,V004,1,2,85,Lead time rising; Late deliveries; Financial stress
+40,V040,1,1,55,Single source

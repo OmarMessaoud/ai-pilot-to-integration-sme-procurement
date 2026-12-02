@@ -5,6 +5,9 @@
   "intended_users": 5,
   "project_team_needed": false,
   "planned_end_passed": false,
+  "no_planned_end": false,
+  "months_running": 10,
+  "decision": "scale",
   "decision_recorded": true,
   "indicators": {
     "T2": "yes",
@@ -12,6 +15,7 @@
     "O1": "yes",
     "O3": "yes",
     "O4": "all",
+    "O5": "yes",
     "P3": "yes",
     "G1": "yes",
     "G2": "yes",

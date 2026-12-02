@@ -9,6 +9,8 @@
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const esc = (s) => String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const LABEL = { red: "Red", amber: "Amber", green: "Green" };
+  const GLYPH = { red: "\u2715", amber: "\u25B2", green: "\u2713" };
+  const dot = (c) => '<span class="dot ' + c + '" title="' + LABEL[c] + '">' + GLYPH[c] + "</span>";
   const sum = (a) => a.reduce((x, y) => x + y, 0);
 
   const state = {
@@ -28,7 +30,7 @@
     return state.ds[key];
   }
   function current() {
-    const key = state.caseKey, ds = dataset(key);
+    const key = state.caseKey, ds = D.applyDecisions(dataset(key), S.decisions.forCase(key));
     const c = D.deriveCase(ds, state.attrs[key], state.settings);
     if (state.useManual && state.manual) {
       Object.keys(state.manual).forEach((k) => { if (k !== "weeks_at_half") c.indicators[k] = state.manual[k]; });
@@ -65,8 +67,8 @@
   function areaTiles(res, withCodes) {
     return '<div class="areas">' + M.AREAS.map((a) => {
       const c = res.areas[a];
-      const inds = withCodes ? '<div class="inds">' + codesOf(a).map((k) => k + " " + LABEL[res.colours[k]].charAt(0)).join(" &middot; ") + "</div>" : "";
-      return '<div class="area ' + c + '"><div class="name">' + a + '</div><div class="state">' + LABEL[c] + "</div>" + inds + "</div>";
+      const inds = withCodes ? '<div class="inds">' + codesOf(a).map((k) => k + " " + GLYPH[res.colours[k]]).join(" &middot; ") + "</div>" : "";
+      return '<div class="area ' + c + '"><div class="name">' + a + '</div><div class="state">' + GLYPH[c] + " " + LABEL[c] + "</div>" + inds + "</div>";
     }).join("") + "</div>";
   }
   function fixList(actions, max) {
@@ -78,19 +80,26 @@
   }
   const STATUS = {
     integrated: { icon: "&#10003;", big: "Integrated: in routine use" },
+    partly: { icon: "~", big: "Partly integrated: one check still fails" },
+    discontinued: { icon: "&#9632;", big: "Discontinued: stopped by decision" },
     stalled: { icon: "!", big: "Stalled: the pilot has not become routine" },
     pilot: { icon: "&#8230;", big: "Still a pilot" },
   };
+  const STATUS_INK = { integrated: "#1f6b1a", partly: "#0a4f9c", discontinued: "#5d6673", stalled: "#9b1c1c", pilot: "#8a5300" };
+  function statusWhy(res) {
+    const passed = Object.values(res.checks).filter(Boolean).length, ra = res.ruleA;
+    if (res.status === "integrated") return "All four integration checks pass. Review the indicators once a month.";
+    if (res.status === "partly") return "Three of four checks pass. Still failing: " + res.failing.join(", ") + ".";
+    if (res.status === "discontinued") return "An explicit decision to stop was recorded. Write down the lessons; failing checks were: " + (res.failing.join(", ") || "none") + ".";
+    if (res.status === "stalled") return (ra.no_planned_end ? "No end was planned and the initiative has run more than " + state.settings.ruleA.noPlanMonths + " months" : "The planned end has passed") + " with no decision to scale or stop, and " + (4 - passed) + " of 4 integration checks fail.";
+    return passed + " of 4 integration checks pass. Work through the fix-first list before the decision.";
+  }
   function banner(res) {
-    const passed = Object.values(res.checks).filter(Boolean).length;
-    const why = res.status === "integrated" ? "All four integration checks pass. Review the indicators once a month."
-      : res.status === "stalled" ? "The planned end has passed with no decision to scale or stop, and " + (4 - passed) + " of 4 integration checks fail."
-      : passed + " of 4 integration checks pass. Work through the fix-first list before the decision.";
     return '<div class="banner ' + res.status + '"><div class="icon">' + STATUS[res.status].icon + '</div><div><div class="big">' +
-      STATUS[res.status].big + '</div><div class="why">' + why + "</div></div></div>";
+      STATUS[res.status].big + '</div><div class="why">' + statusWhy(res) + "</div></div></div>";
   }
   function kpi(label, colour, value, foot) {
-    return '<div class="panel kpi"><div class="label"><span class="dot ' + colour + '"></span>' + label + '</div><div class="value">' + value + '</div><div class="foot">' + foot + "</div></div>";
+    return '<div class="panel kpi"><div class="label">' + dot(colour) + label + '</div><div class="value">' + value + '</div><div class="foot">' + foot + "</div></div>";
   }
   function sourceNote(c) {
     return state.useManual ? '<span class="tag manual">typed by hand</span>' : '<span class="tag measured">from imported data</span>';
@@ -160,7 +169,7 @@
     snaps.forEach((s, i) => {
       g += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(s.counts.green).toFixed(1) + '" r="3.4" fill="#3c9a34"/><circle cx="' + x(i).toFixed(1) + '" cy="' + y(s.counts.red).toFixed(1) + '" r="3" fill="#d64545"/>';
       g += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 22) + '" font-size="10" text-anchor="middle" fill="#5d6673">' + esc(s.label) + '</text>';
-      g += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 9) + '" font-size="10" text-anchor="middle" font-weight="700" fill="' + (s.status === "integrated" ? "#1f6b1a" : s.status === "stalled" ? "#9b1c1c" : "#8a5300") + '">' + s.status + "</text>";
+      g += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 9) + '" font-size="10" text-anchor="middle" font-weight="700" fill="' + (STATUS_INK[s.status] || "#8a5300") + '">' + s.status + "</text>";
     });
     return '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Green and red indicators by month">' + g + "</svg>";
   }
@@ -201,26 +210,33 @@
     { id: "dashboard", n: 1, title: "Dashboard", sub: "Is the AI supplier-risk tool in routine use, and what should be fixed first?" },
     { id: "start", n: 2, title: "Where to start", sub: "Step 1 Choose: rank purchasing activities and decide how much the AI decides alone" },
     { id: "usecase", n: 3, title: "Use case", sub: "Rheinfeld Components GmbH (fictional): AI supplier-risk early warning in purchasing" },
+    { id: "inbox", n: 0, title: "Alert inbox", sub: "What the AI tool shows a buyer: risk score, reasons, and the buyer's decision" },
     { id: "framework", n: 4, title: "Framework", sub: "Four steps and six areas to move AI from pilot to routine use" },
     { id: "data", n: 5, title: "Data import", sub: "Monthly ERP export and the vendor master-data check" },
-    { id: "assessment", n: 6, title: "Assessment", sub: "Step 2 Check: 18 indicators, measured from data or answered by the team" },
+    { id: "assessment", n: 6, title: "Assessment", sub: "Step 2 Check: 19 indicators, measured from data or answered by the team" },
     { id: "actions", n: 7, title: "Action plan", sub: "Step 3 Fix: every red or amber indicator turned into a ranked, owned action" },
+    { id: "summary", n: 0, title: "Management summary", sub: "One page for the head of purchasing: status, fix-first list, trend and recommended decision" },
     { id: "evaluation", n: 8, title: "Expert evaluation", sub: "Record how an expert rates the framework (practical, complete, clear, useful, feasible)" },
     { id: "settings", n: 9, title: "Settings", sub: "Thresholds, weights and effort: the framework v0 starting values, editable" },
   ];
+
+  PAGES.forEach((p, i) => { if (i > 1) p.n = i - 1; });
 
   function renderAbout() {
     const card = (cls, h, a, b) => '<div class="defcard ' + cls + '"><h3>' + h + "</h3><p>" + a + '</p><p class="small muted">' + b + "</p></div>";
     view.innerHTML =
       '<div class="panel"><h2>The problem</h2><p class="lead">Many companies start an AI pilot, and the pilot works. Then the project team moves on, nobody owns the tool, the data feed is done by hand, and the buyers slowly stop using it. The tool is still paid for, but it no longer changes any decision. This is the gap between <strong>pilot</strong> and <strong>practice</strong>.</p></div>' +
-      '<h2 class="section-title">What the three statuses mean</h2><div class="def">' +
+      '<div class="callout info" style="margin-bottom:16px"><strong>Illustration only.</strong> This demo shows how the thesis framework could work in practice, using synthetic data and a fictional company. It is not a product and not a research result. It is vendor-neutral: a plain web page with no platform, no vendor data and no vendor link.</div>' +
+      '<h2 class="section-title">What the five statuses mean</h2><div class="def">' +
         card("pilot", "Pilot", "The AI tool is still being tried out, or a decision about it is still open. Some checks fail, but the time is not up.", "Action: finish the open checks before the decision.") +
-        card("stalled", "Stalled", "The planned end of the pilot has passed, nobody decided to scale it or stop it, and the tool is not in routine use. It is half alive: it costs money and no longer helps.", "Action: fix the causes in the ranked list, then decide to scale or stop.") +
+        card("stalled", "Stalled", "No decision to scale or stop was taken, and the tool is not in routine use. This counts once the planned end has passed, or, if no end was planned, after more than " + state.settings.ruleA.noPlanMonths + " months. It is half alive: it costs money and no longer helps.", "Action: fix the causes in the ranked list, then decide to scale or stop.") +
+        card("discontinued", "Discontinued", "An explicit decision to stop was taken. These cases are not failures to hide: they show why integration fails.", "Action: record the lessons learned.") +
+        card("partly", "Partly integrated", "Three of the four checks pass. The tool is used, but one condition is missing, for example nobody owns it.", "Action: close the one failing check, then confirm.") +
         card("integrated", "Integrated", "All four checks pass. The tool is used every week, it is connected to the data without manual work, a named person owns it, and it runs without the project team.", "Action: keep monitoring once a month.") +
       "</div>" +
       '<h2 class="section-title">What the framework does</h2><div class="steps">' +
         [["Step 1", "Choose", "Pick the purchasing task where AI helps most and decide how much the AI decides alone."],
-         ["Step 2", "Check", "Answer 18 short indicators across six areas. Each turns red, amber or green. Five are calculated from data."],
+         ["Step 2", "Check", "Answer 19 short indicators across six areas, including cost and benefit. Each turns red, amber or green. Five are calculated from data."],
          ["Step 3", "Fix", "Every red or amber indicator becomes a standard action, ranked by impact and effort, with an owner and a date."],
          ["Step 4", "Confirm", "Each month the four-part test says whether the tool is now in routine use."]]
           .map((x) => '<div class="step"><div class="k">' + x[0] + '</div><div class="h">' + x[1] + "</div><div>" + x[2] + "</div></div>").join("") + "</div>" +
@@ -250,17 +266,19 @@
         tile("dashboard", "Integration status", "Rule A, four checks", res.status.charAt(0).toUpperCase() + res.status.slice(1), passed + " of 4 checks pass", res.status === "integrated" ? "green" : res.status === "stalled" ? "red" : "amber") +
         tile("dashboard", "Alerts acted on", "P1, after the pilot", fmt("P1", I.P1), "Green from " + state.settings.thresholds.P1.green + "%", col.P1) +
         tile("dashboard", "Weekly active users", "O2, last 8 weeks", fmt("O2", I.O2), "of " + d.intended_users + " intended users", col.O2) +
+        tile("inbox", "Alert inbox", "What the buyer sees", openAlerts(cur), "alerts in the latest week still open", openAlerts(cur) ? "amber" : "green") +
         tile("data", "Vendor master quality", "D1, critical vendors", fmt("D1", I.D1), d.quality.failing.length + " of " + d.quality.criticalTotal + " need cleaning", col.D1) +
         tile("data", "Extract feed", "T1, weeks without manual work", fmt("T1", I.T1), "Green from " + state.settings.thresholds.T1.green + "%", col.T1) +
       '</div><div class="lp-group">Plan and fix</div><div class="tiles">' +
         tile("start", "Where to start", "Step 1 Choose", top.F.toFixed(1), esc(top.name.split("(")[0].trim())) +
         tile("assessment", "Assessment", "Step 2 Check", active().length, "indicators, " + M.AREAS.filter((a) => res.areas[a] !== "green").length + " areas need attention") +
+        tile("summary", "Management summary", "One page to print", "1", "page for the head of purchasing") +
         tile("actions", "Action plan", "Step 3 Fix", res.allActions.length, "actions, " + res.fixFirst.length + " marked fix first") +
       '</div><div class="lp-group">Set-up and evaluation</div><div class="tiles">' +
         tile("data", "Data import", "Monthly export", d.counts.weeksWindow, "weeks and " + d.counts.alertsWindow + " alerts read") +
-        tile("framework", "Framework", "Evidence and data sources", 18, "indicators with literature and data source") +
+        tile("framework", "Framework", "Evidence and data sources", M.ALL.length, "indicators with literature and data source") +
         tile("evaluation", "Expert evaluation", "Thesis evaluation", S.evaluations.list().length, "ratings saved") +
-        tile("settings", "Settings", "Framework v0 values", state.settings.mode === "core" ? 9 : 18, "indicators in use") +
+        tile("settings", "Settings", "Framework v0 values", state.settings.mode === "core" ? 9 : M.ALL.length, "indicators in use") +
       "</div>";
   }
 
@@ -277,6 +295,7 @@
 
     view.innerHTML =
       banner(res) +
+      staleWarning(cur) +
       (res.issues.length ? '<div class="callout bad" style="margin-bottom:16px"><strong>' + res.issues.length + " value(s) are missing or invalid and count as red.</strong> " + res.issues.map((i) => i.code + ": " + esc(i.message)).join("; ") + ' <a href="#assessment">Fix them in the assessment</a>.</div>' : "") +
       '<div class="grid g5">' +
         kpi("Alerts acted on", sh("P1"), fmt("P1", I.P1), "After the pilot: " + afterActed + " of " + afterAlerts + " (pilot: " + pilotActed + " of " + pilotAlerts + ")") +
@@ -450,7 +469,7 @@
         }).join("") + "</table></div>").join("") +
       '<p class="small muted">Literature references follow the framework specification and must be checked against the thesis reference list. Dimmed rows are outside the current core set (see Settings).</p>' +
       '<h2 class="section-title">The three rules</h2><div class="grid g3">' +
-        '<div class="panel"><h3>Rule A: status</h3><p><strong>Integrated</strong> if all four checks pass: recurring use (half the users in ' + st.ruleA.minWeeksAtHalf + " of the last " + st.ruleA.windowWeeks + " weeks, and " + st.ruleA.minActedShare + "%+ of alerts acted on), a connected data feed (" + st.ruleA.minConnected + '%+), a named owner, and no dependence on the project team.</p><p><strong>Stalled</strong> if the planned end has passed with no decision. Otherwise still a <strong>pilot</strong>.</p></div>' +
+        '<div class="panel"><h3>Rule A: status</h3><p><strong>Integrated</strong> if all four checks pass: recurring use (half the users in ' + st.ruleA.minWeeksAtHalf + " of the last " + st.ruleA.windowWeeks + " weeks, and " + st.ruleA.minActedShare + "%+ of alerts acted on), a connected data feed (" + st.ruleA.minConnected + '%+), a named owner, and no dependence on the project team.</p><p><strong>Partly integrated</strong> if three pass. <strong>Discontinued</strong> if a decision to stop is recorded. <strong>Stalled</strong> if there is no decision and the planned end has passed (or, with no planned end, more than ' + st.ruleA.noPlanMonths + ' months have passed). Otherwise still a <strong>pilot</strong>.</p></div>' +
         '<div class="panel"><h3>Rule B: area colour</h3><p>An area is red if any of its indicators is red, amber if any is amber, and green otherwise. Yes counts green, no counts red.</p></div>' +
         '<div class="panel"><h3>Rule C: fix first</h3><p>Priority = severity (red 2, amber 1) &times; area role (0 to 3) &divide; effort (1 to 3). Shared actions are merged. The top three form the fix-first list.</p><p class="small muted">Open point for the supervisor: as written, owner, training and weekly-meeting actions outrank clean master data in Case A. Settings offers an alternative (best action per area).</p></div>' +
       "</div>" +
@@ -467,7 +486,7 @@
     const cur = current(), q = cur.c.quality, ds = cur.ds;
     const label = (k, t) => '<button data-case="' + k + '"' + (state.caseKey === k ? ' class="btn primary"' : ' class="btn"') + ">" + t + "</button>";
     view.innerHTML =
-      '<div class="callout info" style="margin-bottom:16px">The tool needs <strong>three small CSV files per month</strong>, exported from the ERP (vendor master, purchase orders, usage log). Five of the eighteen indicators (T1, D1, O2, P1, P2) are then <strong>calculated</strong>, not typed. The other thirteen are short answers by the team.</div>' +
+      '<div class="callout info" style="margin-bottom:16px">The tool needs <strong>three small CSV files per month</strong>, exported from the ERP (vendor master, purchase orders, usage log). Five of the nineteen indicators (T1, D1, O2, P1, P2) are then <strong>calculated</strong>, not typed. The other fourteen are short answers by the team.</div>' +
       '<div class="grid g2">' +
         '<div class="panel"><h2>Data source</h2><div class="toolbar">' + label("a", "Sample: Case A (stalled)") + label("b", "Sample: Case B (healthy)") + (state.files.custom ? label("custom", state.files.custom.short) : "") + "</div>" +
           '<h3 style="margin-top:8px">Upload your own files</h3>' +
@@ -532,7 +551,7 @@
   function defaultAttrs(ds) {
     const ind = {};
     M.INDICATORS.filter((i) => i.type === "sel").forEach((i) => { ind[i.code] = i.opts.includes("no") ? "no" : i.opts.includes("none") ? "none" : "medium"; });
-    return { name: "My uploaded data", pilot_weeks: Math.min(16, Math.floor(ds.usage.length / 2)), intended_users: 5, project_team_needed: true, planned_end_passed: true, decision_recorded: false, indicators: ind };
+    return { name: "My uploaded data", pilot_weeks: Math.min(16, Math.floor(ds.usage.length / 2)), intended_users: 5, project_team_needed: true, planned_end_passed: true, no_planned_end: false, months_running: 10, decision: "none", decision_recorded: false, indicators: ind };
   }
 
   // ---------- assessment
@@ -548,7 +567,7 @@
       } else {
         input = '<select data-attr="' + k + '">' + m.opts.map((o) => "<option" + (o === v ? " selected" : "") + ">" + o + "</option>").join("") + "</select>";
       }
-      return '<div class="field"><label>' + k + " &middot; " + esc(m.label) + '</label><div class="row">' + input + '<span class="dot ' + res.colours[k] + '"></span></div>' +
+      return '<div class="field"><label>' + k + " &middot; " + esc(m.label) + '</label><div class="row">' + input + dot(res.colours[k]) + '</div>' +
         (err ? '<div class="err">' + esc(err) + " (counts as red)</div>" : '<div class="small muted">' + esc(thresholdText(k)) + "</div>") + "</div>";
     };
     const yn = (attr, val, label) => '<div class="field"><label>' + label + '</label><select data-flag="' + attr + '"><option value="true"' + (val ? " selected" : "") + '>yes</option><option value="false"' + (!val ? " selected" : "") + ">no</option></select></div>";
@@ -563,8 +582,9 @@
         '<div class="field"><label>Intended users</label><input type="number" min="1" data-intended value="' + a.intended_users + '"></div>' +
         '<div class="field"><label>Pilot length (weeks)</label><input type="number" min="0" data-pilotweeks value="' + a.pilot_weeks + '"></div>' +
         yn("project_team_needed", a.project_team_needed, "Project team still needed") +
-        yn("planned_end_passed", a.planned_end_passed, "Planned pilot end has passed") +
-        yn("decision_recorded", a.decision_recorded, "Decision recorded (scale, extend, stop)") +
+        '<div class="field"><label>Planned end of the pilot</label><select data-plan><option value="set"' + (!a.no_planned_end ? " selected" : "") + '>A planned end exists</option><option value="none"' + (a.no_planned_end ? " selected" : "") + ">No planned end</option></select></div>" +
+        (a.no_planned_end ? '<div class="field"><label>Months running without a decision</label><input type="number" min="0" data-months value="' + (a.months_running || 0) + '"></div>' : yn("planned_end_passed", a.planned_end_passed, "Planned end has passed")) +
+        '<div class="field"><label>Decision recorded</label><select data-decision>' + [["none", "None yet"], ["scale", "Scale"], ["extend", "Extend"], ["stop", "Stop (discontinued)"]].map((o) => '<option value="' + o[0] + '"' + ((a.decision || (a.decision_recorded ? "scale" : "none")) === o[0] ? " selected" : "") + ">" + o[1] + "</option>").join("") + "</select></div>" +
         (state.useManual ? '<div class="field"><label>Weeks at half the users (last ' + st.ruleA.windowWeeks + ")</label><input type=\"number\" min=\"0\" max=\"" + st.ruleA.windowWeeks + '" data-man="weeks_at_half" value="' + state.manual.weeks_at_half + '"></div>' : "") +
         '</div><p class="small muted" style="margin-top:8px">The owner check uses O1. The feed and alert checks use T1 and P1.</p></div>' +
         '<div class="panel"><h2>Data-quality and input checks</h2>' +
@@ -582,6 +602,9 @@
     };
     view.querySelectorAll("[data-attr]").forEach((el) => el.addEventListener("change", () => { a.indicators[el.dataset.attr] = el.value; render(); }));
     view.querySelectorAll("[data-flag]").forEach((el) => el.addEventListener("change", () => { a[el.dataset.flag] = el.value === "true"; render(); }));
+    view.querySelector("[data-plan]").addEventListener("change", (e) => { a.no_planned_end = e.target.value === "none"; render(); });
+    view.querySelector("[data-decision]").addEventListener("change", (e) => { a.decision = e.target.value; a.decision_recorded = a.decision !== "none"; render(); });
+    const mo = view.querySelector("[data-months]"); if (mo) mo.addEventListener("change", (e) => { a.months_running = Math.max(0, parseInt(e.target.value, 10) || 0); render(); });
     view.querySelector("[data-intended]").addEventListener("change", (e) => { a.intended_users = Math.max(1, parseInt(e.target.value, 10) || 1); render(); });
     view.querySelector("[data-pilotweeks]").addEventListener("change", (e) => { a.pilot_weeks = Math.max(0, parseInt(e.target.value, 10) || 0); render(); });
     view.querySelectorAll("[data-man]").forEach((el) => el.addEventListener("change", () => {
@@ -652,14 +675,15 @@
     view.innerHTML =
       '<div class="callout" style="margin-bottom:16px"><strong>Framework v0.</strong> Thresholds, area weights and effort scores are the researcher\'s own starting values, not validated numbers. The expert evaluation is meant to calibrate them. Changes are saved in this browser and apply immediately.</div>' +
       '<div class="grid g2"><div class="panel"><h2>Indicator set and ranking</h2><div class="form-grid">' +
-        '<div class="field"><label>Indicator set</label><select data-set="mode"><option value="all"' + (st.mode === "all" ? " selected" : "") + '>All 18 indicators</option><option value="core"' + (st.mode === "core" ? " selected" : "") + '>Core 9 (quick check for an SME)</option></select></div>' +
+        '<div class="field"><label>Indicator set</label><select data-set="mode"><option value="all"' + (st.mode === "all" ? " selected" : "") + '>All 19 indicators</option><option value="core"' + (st.mode === "core" ? " selected" : "") + '>Core 9 (quick check for an SME)</option></select></div>' +
         '<div class="field"><label>Fix-first ranking</label><select data-set="rankMode"><option value="merged"' + (st.rankMode === "merged" ? " selected" : "") + '>Rule C as specified (merged)</option><option value="perArea"' + (st.rankMode === "perArea" ? " selected" : "") + ">Best action per area</option></select></div></div>" +
         '<p class="small muted" style="margin-top:8px">The core set keeps T1, D1, O1, O2, P1, P2, P3, G1 and E2: enough to run Rule A and to point at the main causes, in about 15 minutes.</p>' +
         '<h3 style="margin-top:14px">Integration test (Rule A)</h3><div class="form-grid">' +
         '<div class="field"><label>Weeks looked at</label>' + num("ruleA.windowWeeks", st.ruleA.windowWeeks) + "</div>" +
         '<div class="field"><label>Weeks needed at half the users</label>' + num("ruleA.minWeeksAtHalf", st.ruleA.minWeeksAtHalf) + "</div>" +
         '<div class="field"><label>Alerts acted on, minimum %</label>' + num("ruleA.minActedShare", st.ruleA.minActedShare) + "</div>" +
-        '<div class="field"><label>Data feed connected, minimum %</label>' + num("ruleA.minConnected", st.ruleA.minConnected) + "</div></div></div>" +
+        '<div class="field"><label>Data feed connected, minimum %</label>' + num("ruleA.minConnected", st.ruleA.minConnected) + "</div>" +
+        '<div class="field"><label>No planned end: months without a decision before "stalled"</label>' + num("ruleA.noPlanMonths", st.ruleA.noPlanMonths) + "</div></div></div>" +
       '<div class="panel"><h2>Colour thresholds</h2><table class="t"><tr><th>Indicator</th><th>Green</th><th>Amber</th><th></th></tr>' +
         Object.keys(st.thresholds).map((k) => "<tr><td><strong>" + k + "</strong> " + esc(M.BY_CODE[k].label) + "</td><td>" + num("thresholds." + k + ".green", st.thresholds[k].green) + "</td><td>" + num("thresholds." + k + ".amber", st.thresholds[k].amber) + '</td><td class="small muted">' + (k === "P2" ? "days, lower is better" : "% or more") + "</td></tr>").join("") + "</table></div></div>" +
       '<div class="grid g2" style="margin-top:16px"><div class="panel"><h2>Area role (0 to 3)</h2><p class="small muted">How much each area usually contributes to a stalled pilot. Used to rank the fix-first list.</p><div class="form-grid">' +
@@ -688,7 +712,85 @@
   }
 
   // ---------- navigation
-  const RENDER = { about: renderAbout, home: renderHome, dashboard: renderDashboard, start: renderStart, usecase: renderUseCase, framework: renderFramework, data: renderData, assessment: renderAssessment, actions: renderActions, evaluation: renderEvaluation, settings: renderSettings };
+  const RENDER = { inbox: renderInbox, summary: renderSummary, about: renderAbout, home: renderHome, dashboard: renderDashboard, start: renderStart, usecase: renderUseCase, framework: renderFramework, data: renderData, assessment: renderAssessment, actions: renderActions, evaluation: renderEvaluation, settings: renderSettings };
+
+  // ---------- helpers for the new screens
+  function occKey(a, seen) {
+    const base = a.week + "|" + a.vendor_id; seen[base] = (seen[base] || 0) + 1;
+    return base + "|" + seen[base];
+  }
+  function latestWeek(ds) { return ds.alerts.length ? Math.max.apply(null, ds.alerts.map((a) => a.week)) : null; }
+  function openAlerts(cur) {
+    const w = latestWeek(cur.ds);
+    return cur.ds.alerts.filter((a) => a.week === w && !a.acted && !a.decided).length;
+  }
+  function staleWarning(cur) {
+    const real = S.snapshots.list().filter((x) => x.caseKey === cur.key && !x.demo && x.savedAt);
+    if (!real.length) return "";
+    const last = real.map((x) => Date.parse(x.savedAt)).sort((a, b) => b - a)[0];
+    const days = Math.floor((Date.now() - last) / 86400000);
+    return days > 35 ? '<div class="callout" style="margin-bottom:16px"><strong>The last snapshot is ' + days + ' days old.</strong> Load this month\'s export and save a new snapshot so the status is not out of date.</div>' : "";
+  }
+
+  // ---------- alert inbox: what the AI tool shows a buyer
+  function renderInbox() {
+    const cur = current(), ds = cur.ds, key = cur.key, res = cur.res;
+    const weeks = Array.from(new Set(ds.alerts.map((a) => a.week))).sort((x, y) => y - x);
+    if (!weeks.length) { view.innerHTML = '<div class="callout">No alerts in the imported data.</div>'; return; }
+    const wk = weeks.includes(state.inboxWeek) ? state.inboxWeek : weeks[0];
+    const sup = Object.fromEntries(ds.suppliers.map((x) => [x.vendor_id, x]));
+    const seen = {};
+    const rows = [];
+    ds.alerts.forEach((a) => { const k = occKey(a, seen); if (a.week === wk) rows.push({ a: a, k: k }); });
+    const scoreBar = (v) => v === null || isNaN(v) ? "-" : '<div class="bar"><i style="width:' + v + "%;background:" + (v >= 85 ? "#d64545" : v >= 70 ? "#e0a020" : "#3c9a34") + '"></i></div><span class="small"> ' + v + "</span>";
+    const inPilot = wk <= cur.c.pilot_weeks;
+    view.innerHTML =
+      '<div class="callout info" style="margin-bottom:16px">This screen imitates what the <strong>AI supplier-risk tool</strong> shows a buyer. The AI proposes: a risk score and the top reasons. The <strong>buyer decides</strong>: act or dismiss. Each decision is logged, and the tracker reads that log to calculate <em>alerts acted on</em> and <em>days to action</em>. Try it: act on open alerts in a week after the pilot and watch the numbers move.</div>' +
+      '<div class="sumbar"><span class="chip ' + res.status + '">' + res.status.toUpperCase() + "</span><span>Alerts acted on <strong>" + fmt("P1", res.indicators.P1) + '</strong></span><span>Median days to action <strong>' + fmt("P2", res.indicators.P2) + '</strong></span><span style="flex:1"></span><label class="small">Week <select class="small" id="inboxWeek">' + weeks.map((w) => "<option" + (w === wk ? " selected" : "") + ">" + w + "</option>").join("") + '</select></label><button class="btn" id="resetDec">Reset my decisions</button></div>' +
+      (inPilot ? '<div class="callout" style="margin-bottom:12px">Week ' + wk + ' is inside the pilot, so it does not change the indicators, which use the weeks after the pilot.</div>' : "") +
+      '<div class="panel"><h2>Week ' + wk + ": " + rows.length + " alert" + (rows.length === 1 ? "" : "s") + "</h2>" +
+      '<table class="t"><tr><th>Supplier</th><th>Risk score</th><th>Top reasons</th><th>Status</th><th>Buyer decision</th></tr>' +
+      rows.map((r) => {
+        const a = r.a, sp = sup[a.vendor_id] || { name: a.vendor_id, country: "" };
+        const st = a.acted ? '<span class="pill green">Acted' + (a.days !== null ? " in " + a.days + " d" : "") + "</span>" : a.decided ? '<span class="pill amber">Dismissed</span>' : '<span class="pill red">Open</span>';
+        return "<tr><td><strong>" + esc(sp.name) + '</strong><div class="small muted">' + esc(a.vendor_id) + " &middot; " + esc(sp.country) + (sp.sole_source ? ' &middot; <span class="tag">sole source</span>' : "") + "</div></td><td>" + scoreBar(a.score) + "</td><td>" +
+          (a.drivers ? a.drivers.split(";").map((d) => '<span class="tag">' + esc(d.trim()) + "</span>").join(" ") : '<span class="muted">not in the data</span>') + "</td><td>" + st + "</td><td>" +
+          '<select class="small" data-days="' + r.k + '"><option value="1">in 1 day</option><option value="2" selected>in 2 days</option><option value="5">in 5 days</option><option value="10">in 10 days</option></select> <button class="btn" data-act="' + r.k + '">Act</button> <button class="btn" data-dismiss="' + r.k + '">Dismiss</button></td></tr>';
+      }).join("") + "</table></div>" +
+      '<p class="small muted" style="margin-top:8px">Scores and reasons are synthetic. In a real set-up they come from the AI tool; the tracker only reads the decision log. Decisions are saved in this browser.</p>';
+    document.getElementById("inboxWeek").onchange = (e) => { state.inboxWeek = parseInt(e.target.value, 10); render(); };
+    document.getElementById("resetDec").onclick = () => { S.decisions.clear(key); render(); };
+    view.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => {
+      const days = parseInt(view.querySelector('[data-days="' + b.dataset.act + '"]').value, 10);
+      S.decisions.set(key, b.dataset.act, { acted: true, days: days }); render();
+    }));
+    view.querySelectorAll("[data-dismiss]").forEach((b) => (b.onclick = () => { S.decisions.set(key, b.dataset.dismiss, { acted: false, days: null }); render(); }));
+  }
+
+  // ---------- management summary: one printable page
+  function renderSummary() {
+    const cur = current(), res = cur.res, c = cur.c, I = res.indicators, col = res.colours, saved = S.actions.all();
+    const snaps = S.snapshots.list().filter((x) => x.caseKey === cur.key);
+    const decision = {
+      integrated: "Scale. Keep the monthly check and review the indicators each month.",
+      partly: "Close the failing check (" + res.failing.join(", ") + "), then confirm at the next monthly check.",
+      stalled: "Fix the top three actions within 30 days, then decide: scale or stop. Do not extend the pilot without a named owner.",
+      discontinued: "Record the lessons learned and which checks failed, so the next initiative starts better.",
+      pilot: "Finish the open checks and the fix-first list before the decision to scale or stop.",
+    }[res.status];
+    const kp = (code, label) => '<div class="sk"><div class="small muted">' + dot(col[code]) + " " + label + '</div><div class="sv">' + esc(fmt(code, I[code])) + "</div></div>";
+    view.innerHTML =
+      '<div class="toolbar noprint"><button class="btn primary" id="printBtn">Print or save as PDF</button><span class="small muted">Use the browser print dialog and choose "Save as PDF".</span></div>' +
+      '<div class="sheet"><div class="sheet-h"><div><div class="small muted">AI integration status &middot; ' + new Date().toLocaleDateString("en-GB") + '</div><h2 style="margin:2px 0 0;font-size:20px">' + esc(state.files[cur.key].name) + '</h2></div><div class="small muted" style="text-align:right">For: head of purchasing<br>Framework v0, illustration</div></div>' +
+        banner(res) +
+        '<div class="skrow">' + kp("P1", "Alerts acted on") + kp("P2", "Days to action") + kp("O2", "Weekly active users") + kp("T1", "Data feed without manual work") + kp("D1", "Clean master data") + "</div>" +
+        '<div class="grid g2" style="margin-top:12px"><div><h3>Six areas</h3>' + areaTiles(res, false) + '</div><div><h3>Fix first</h3>' +
+          (res.fixFirst.length ? '<ol class="fix">' + res.fixFirst.map((x, i) => { const sv = saved[x.action] || {}; return '<li><div class="n">' + (i + 1) + "</div><div><strong>" + esc(x.action) + '</strong><div class="meta">' + esc(x.area) + " &middot; owner: " + esc(sv.owner || "not assigned") + " &middot; due: " + esc(sv.due || "not set") + "</div></div></li>"; }).join("") + "</ol>" : '<p class="muted">Nothing to fix.</p>') + "</div></div>" +
+        '<h3 style="margin-top:12px">Trend</h3>' + (snaps.length ? trendChart(snaps, snaps[0].total) : '<p class="small muted">No monthly snapshots saved yet.</p>') +
+        '<div class="callout" style="margin-top:12px"><strong>Recommended decision.</strong> ' + esc(decision) + "</div>" +
+        '<p class="small muted" style="margin-top:10px">Basis: ' + cur.ds.suppliers.length + " suppliers, " + c.counts.weeksWindow + " weeks of usage and " + c.counts.alertsWindow + " alerts after the pilot. " + active().length + " indicators in use. Thresholds and weights are v0 starting values, to be calibrated with expert feedback. Synthetic data.</p></div>";
+    document.getElementById("printBtn").onclick = () => window.print();
+  }
 
   function setCase(key) {
     if (key === "custom" && !state.files.custom) return;

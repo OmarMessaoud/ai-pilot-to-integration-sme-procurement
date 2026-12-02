@@ -5,6 +5,9 @@
   "intended_users": 5,
   "project_team_needed": true,
   "planned_end_passed": true,
+  "no_planned_end": false,
+  "months_running": 10,
+  "decision": "none",
   "decision_recorded": false,
   "indicators": {
     "T2": "no",
@@ -12,6 +15,7 @@
     "O1": "no",
     "O3": "no",
     "O4": "some",
+    "O5": "no",
     "P3": "no",
     "G1": "no",
     "G2": "no",

@@ -115,24 +115,29 @@ function build(caseKey) {
     const pool = pools[s.days.findIndex((d) => w >= d.from && w <= d.to)];
     for (let k = 0; k < s.alerts[w - 1]; k++) {
       const acted = k < s.acted[w - 1] ? 1 : 0;
-      alerts.push({ week: w, vendor_id: critical[Math.floor(rnd() * critical.length)], acted: acted, days_to_action: acted ? pool.shift() : "" });
+      const vendor = critical[Math.floor(rnd() * critical.length)];
+      // score and drivers come from a hash, not from rnd, so the other columns stay unchanged
+      const h = (w * 7919 + k * 104729 + parseInt(String(vendor).replace(/\D/g, ""), 10) * 1299709) >>> 0;
+      const DRV = ["Lead time rising", "Late deliveries", "Negative news", "Financial stress", "Port congestion", "Single source"];
+      const drivers = [0, 1, 2].map((j) => DRV[(h >> (j * 3)) % 6]).filter((d, i, a) => a.indexOf(d) === i).join("; ");
+      alerts.push({ week: w, vendor_id: vendor, acted: acted, days_to_action: acted ? pool.shift() : "", score: 55 + (h % 41), drivers: drivers });
     }
   }
   return {
     suppliers: toCSV(["vendor_id", "name", "country", "tax_id", "critical", "sole_source"], sup),
     usage: toCSV(["week", "active_users", "feed_ok"], usage),
-    alerts: toCSV(["week", "vendor_id", "acted", "days_to_action"], alerts),
+    alerts: toCSV(["week", "vendor_id", "acted", "days_to_action", "score", "drivers"], alerts),
   };
 }
 
 const ATTRS = {
   a: { name: "Case A: stalled pilot", short: "Stalled pilot", pilot_weeks: 16, intended_users: 5,
-    project_team_needed: true, planned_end_passed: true, decision_recorded: false,
-    indicators: { T2: "no", D2: "no", O1: "no", O3: "no", O4: "some", P3: "no", G1: "no", G2: "no", G3: "no", G4: "no",
+    project_team_needed: true, planned_end_passed: true, no_planned_end: false, months_running: 10, decision: "none", decision_recorded: false,
+    indicators: { T2: "no", D2: "no", O1: "no", O3: "no", O4: "some", O5: "no", P3: "no", G1: "no", G2: "no", G3: "no", G4: "no",
       E1: "enabler", E2: "partly", E3: "medium" } },
   b: { name: "Case B: healthy control", short: "Healthy control", pilot_weeks: 16, intended_users: 5,
-    project_team_needed: false, planned_end_passed: false, decision_recorded: true,
-    indicators: { T2: "yes", D2: "yes", O1: "yes", O3: "yes", O4: "all", P3: "yes", G1: "yes", G2: "yes", G3: "yes", G4: "yes",
+    project_team_needed: false, planned_end_passed: false, no_planned_end: false, months_running: 10, decision: "scale", decision_recorded: true,
+    indicators: { T2: "yes", D2: "yes", O1: "yes", O3: "yes", O4: "all", O5: "yes", P3: "yes", G1: "yes", G2: "yes", G3: "yes", G4: "yes",
       E1: "enabler", E2: "yes", E3: "low" } },
 };
 

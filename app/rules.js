@@ -67,13 +67,27 @@
     };
   }
 
-  // Rule A: integrated, stalled or pilot.
+  // Rule A: integrated, partly integrated, discontinued, stalled or pilot.
+  //  - discontinued: an explicit decision to stop was recorded
+  //  - integrated: all four checks pass
+  //  - partly integrated: three of four pass (the failing check is reported)
+  //  - stalled: no decision, and the planned end has passed, or there is no planned end
+  //    and the initiative has run longer than ruleA.noPlanMonths
+  //  - pilot: everything else
   function integrationStatus(ra, st) {
     const c = integrationChecks(ra, st);
-    if (c.recurringUse && c.connected && c.namedOwner && c.independent) return "integrated";
-    if (ra.planned_end_passed && !ra.decision_recorded) return "stalled";
+    const a = (st || M.DEFAULT_SETTINGS).ruleA;
+    const passed = Object.values(c).filter(Boolean).length;
+    if (ra.decision_stop) return "discontinued";
+    if (passed === 4) return "integrated";
+    if (passed === 3) return "partly";
+    const overdue = ra.no_planned_end ? (ra.months_running || 0) > a.noPlanMonths : !!ra.planned_end_passed;
+    if (overdue && !ra.decision_recorded) return "stalled";
     return "pilot";
   }
+
+  const CHECK_NAMES = { recurringUse: "recurring use", connected: "connected to the data", namedOwner: "named owner", independent: "independent of the project team" };
+  const failingChecks = (checks) => Object.keys(checks).filter((k) => !checks[k]).map((k) => CHECK_NAMES[k]);
 
   // Rule B: red if any indicator is red, amber if any is amber, else green.
   function areaColours(colours) {
@@ -133,6 +147,7 @@
     return {
       status: integrationStatus(ra, st),
       checks: integrationChecks(ra, st),
+      failing: failingChecks(integrationChecks(ra, st)),
       indicators: indicators,
       colours: colours,
       areas: areaColours(colours),
@@ -169,7 +184,7 @@
     });
   }
 
-  const api = { mergeSettings, activeCodes, validate, classify, integrationChecks, integrationStatus,
+  const api = { failingChecks, mergeSettings, activeCodes, validate, classify, integrationChecks, integrationStatus,
     areaColours, fixFirst, evaluate, median, activityFit, ratingSummary };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PPRules = api;

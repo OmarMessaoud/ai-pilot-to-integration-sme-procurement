@@ -80,6 +80,7 @@
       const acted = flag(r.acted, "alerts.csv", "acted", i + 2);
       return {
         week: int(r.week, "alerts.csv", "week", i + 2), vendor_id: r.vendor_id, acted: acted,
+        score: r.score === undefined || r.score === "" ? null : Number(r.score), drivers: r.drivers || "",
         days: acted ? int(r.days_to_action, "alerts.csv", "days_to_action", i + 2, true) : null,
       };
     });
@@ -147,14 +148,30 @@
         owner_named: (attrs.indicators || {}).O1 === "yes",
         project_team_needed: !!attrs.project_team_needed,
         planned_end_passed: !!attrs.planned_end_passed,
-        decision_recorded: !!attrs.decision_recorded,
+        no_planned_end: !!attrs.no_planned_end,
+        months_running: attrs.months_running || 0,
+        decision_stop: attrs.decision === "stop",
+        decision_recorded: !!attrs.decision_recorded || (!!attrs.decision && attrs.decision !== "none"),
       },
       series: series, quality: quality, warnings: ds.warnings, intended_users: intended,
       pilot_weeks: pw, counts: { alertsWindow: alertWin.length, actedWindow: acted.length, weeksWindow: usageWin.length },
     };
   }
 
-  const api = { parseCSV, buildDataset, supplierQuality, deriveCase };
+  // Apply the buyer's decisions from the alert inbox on top of the imported alerts.
+  // decisions: { "week|vendor_id|n": { acted: true|false, days: n } }, n = nth alert of that vendor in that week
+  function applyDecisions(ds, decisions) {
+    if (!decisions || !Object.keys(decisions).length) return ds;
+    const seen = {};
+    const alerts = ds.alerts.map((a) => {
+      const base = a.week + "|" + a.vendor_id; seen[base] = (seen[base] || 0) + 1;
+      const d = decisions[base + "|" + seen[base]];
+      return d ? Object.assign({}, a, { acted: d.acted ? 1 : 0, days: d.acted ? d.days : null, decided: true }) : a;
+    });
+    return Object.assign({}, ds, { alerts: alerts });
+  }
+
+  const api = { applyDecisions, parseCSV, buildDataset, supplierQuality, deriveCase };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PPData = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -4,7 +4,7 @@
  */
 (function (root) {
   const PREFIX = "pp.v2.";
-  const KEYS = ["settings", "snapshots", "actions", "evaluations"];
+  const KEYS = ["settings", "snapshots", "actions", "evaluations", "decisions"];
   const mem = {};
 
   function backend() {
@@ -49,6 +49,14 @@
     update: (text, patch) => { const a = get("actions", {}); a[text] = Object.assign({ owner: "", due: "", status: "open" }, a[text], patch); set("actions", a); return a[text]; },
   };
 
+  // Buyer decisions on alerts, per case: { caseKey: { "week|vendor": { acted, days } } }
+  const decisions = {
+    all: () => get("decisions", {}),
+    forCase: (c) => get("decisions", {})[c] || {},
+    set: (c, key, value) => { const d = get("decisions", {}); d[c] = d[c] || {}; d[c][key] = value; set("decisions", d); },
+    clear: (c) => { const d = get("decisions", {}); delete d[c]; set("decisions", d); },
+  };
+
   const evaluations = {
     list: () => get("evaluations", []),
     add: (ev) => { const l = get("evaluations", []); l.push(Object.assign({ id: Date.now() + "-" + l.length, savedAt: new Date().toISOString() }, ev)); set("evaluations", l); },
@@ -57,7 +65,7 @@
 
   function exportAll() {
     return JSON.stringify({ app: "pilot-to-practice", version: 2, exportedAt: new Date().toISOString(),
-      settings: get("settings", null), snapshots: get("snapshots", []), actions: get("actions", {}), evaluations: get("evaluations", []) }, null, 2);
+      settings: get("settings", null), snapshots: get("snapshots", []), actions: get("actions", {}), evaluations: get("evaluations", []), decisions: get("decisions", {}) }, null, 2);
   }
 
   // Returns the number of items imported; throws a clear error for a wrong file.
@@ -69,10 +77,11 @@
     if (Array.isArray(obj.snapshots)) set("snapshots", obj.snapshots);
     if (obj.actions && typeof obj.actions === "object") set("actions", obj.actions);
     if (Array.isArray(obj.evaluations)) set("evaluations", obj.evaluations);
+    if (obj.decisions && typeof obj.decisions === "object") set("decisions", obj.decisions);
     return (obj.snapshots || []).length + (obj.evaluations || []).length;
   }
 
-  const api = { persistent: !!ls, settings, snapshots, actions, evaluations, exportAll, importAll, clearAll };
+  const api = { persistent: !!ls, settings, snapshots, actions, decisions, evaluations, exportAll, importAll, clearAll };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PPStore = api;
 })(typeof window !== "undefined" ? window : globalThis);

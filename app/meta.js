@@ -52,6 +52,10 @@
       label: "Users trained",
       help: "Intended users have completed training on the tool.",
       lit: "Oldemeyer et al. (2025); Jöhnk et al. (2021)", source: "Training records (HR system)" },
+    { code: "O5", area: "Organisational", type: "sel", opts: YNP,
+      label: "Monthly benefit recorded and above cost",
+      help: "Monthly cost of the tool and a measurable benefit (for example expedite freight avoided) are recorded. Yes: benefit above cost. Partly: recorded but below cost or incomplete. No: not recorded.",
+      lit: "Oldemeyer et al. (2025)", source: "Finance or controlling report (not in the ERP)" },
     { code: "P1", area: "Process", type: "pct", unit: "%", measured: true, core: true,
       label: "Alerts acted on",
       help: "Alerts that led to a recorded action, divided by alerts sent (weeks after the pilot).",
@@ -110,6 +114,7 @@
     O3: "Name an owner with time allocated; decide scale, extend or stop",
     O2: "Short training and a 15-minute weekly alert review",
     O4: "Short training and a 15-minute weekly alert review",
+    O5: "Record monthly cost and a measurable benefit of the tool",
     P1: "Put alert review into the weekly purchasing meeting",
     P2: "Define a response time for alerts",
     P3: "Write the alert step into the procedure",
@@ -122,7 +127,7 @@
   };
 
   const DEFAULT_SETTINGS = {
-    mode: "all",           // "all" (18 indicators) or "core" (9 indicators)
+    mode: "all",           // "all" (19 indicators) or "core" (9 indicators)
     rankMode: "merged",    // "merged" (v0 spec) or "perArea" (best action per area)
     thresholds: {          // green = at or beyond; amber = at or beyond. P2: lower is better.
       T1: { green: 90, amber: 60 },
@@ -131,9 +136,9 @@
       P1: { green: 80, amber: 50 },
       P2: { green: 3, amber: 7 },
     },
-    ruleA: { windowWeeks: 8, minWeeksAtHalf: 6, minActedShare: 50, minConnected: 90 },
+    ruleA: { windowWeeks: 8, minWeeksAtHalf: 6, minActedShare: 50, minConnected: 90, noPlanMonths: 6 },
     roles: { Technological: 2, Data: 2, Organisational: 3, Process: 3, Governance: 2, Environmental: 1 },
-    effort: { T1: 2, T2: 2, D1: 2, D2: 1, O1: 1, O2: 1, O3: 1, O4: 1, P1: 1, P2: 1, P3: 1,
+    effort: { T1: 2, T2: 2, D1: 2, D2: 1, O1: 1, O2: 1, O3: 1, O4: 1, O5: 2, P1: 1, P2: 1, P3: 1,
               G1: 2, G2: 2, G3: 2, G4: 2, E2: 2, E3: 2 },
   };
 
