@@ -1,5 +1,7 @@
 # Where each indicator comes from
 
+In a real set-up the tracker is connected to the ERP (a scheduled export or an interface) and receives this data automatically each month. The demo has no live ERP, so it loads the same data from three CSV files as a stand-in.
+
 Five indicators are calculated from three monthly CSV files. The other thirteen are short answers from the purchasing team. The "Where to find it" column in the app's Framework screen lists the source of every indicator.
 
 | File | Columns | Typical source in an ERP |

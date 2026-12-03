@@ -27,7 +27,7 @@
         <div class="seg" id="caseSeg"></div>
       </div>
     </div>
-    <div class="content" id="view"></div>
+    <div class="content" id="view"><noscript>This app needs JavaScript. Please enable it in your browser.</noscript></div>
   </div>
 </div>
 <script src="meta.js"></script>
@@ -36,5 +36,10 @@
 <script src="sample-data.js"></script>
 <script src="store.js"></script>
 <script src="app.js"></script>
+<script>
+if (!window.PPMeta || !window.PPSample) {
+  document.getElementById("view").innerHTML = "<div style=\"padding:20px;background:#fff7ed;border-left:4px solid #b45309\"><strong>Some files are missing.</strong> This page needs the other files in the same folder (meta.js, rules.js, data.js, sample-data.js, store.js, app.js, app.css). Open <strong>Pilot_to_Practice_Demo.html</strong> from the main folder of the download instead: it is a single file that works on its own.</div>";
+}
+</script>
 </body>
 </html>

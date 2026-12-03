@@ -246,7 +246,7 @@
         '<div class="panel after"><h3>With the framework</h3><p>In about 15 minutes a month the head of purchasing sees the status, the area that is red, the three things to fix first, and whether the numbers improve. The decision to scale or stop rests on evidence.</p></div></div>' +
       '<div class="grid g3" style="margin-top:14px">' +
         '<div class="panel"><h3>Who uses it</h3><p>The head of purchasing or the owner of the AI tool, with one buyer. No data-science skills needed.</p></div>' +
-        '<div class="panel"><h3>What it needs</h3><p>Three small CSV files exported once a month, plus a few yes/no answers from the team.</p></div>' +
+        '<div class="panel"><h3>What it needs</h3><p>Data from the ERP once a month, plus a few yes/no answers from the team. In a real set-up the tracker is connected to the ERP and the data arrives automatically. This demo uses three CSV files as a stand-in.</p></div>' +
         '<div class="panel"><h3>What it gives</h3><p>A status, a ranked fix list with owners, and a monthly trend that shows whether the fixes worked.</p></div></div>' +
       '<h2 class="section-title">How to read this demo</h2><div class="panel"><p>The demo applies the framework to one fictional company (Rheinfeld Components, an automotive supplier with 180 employees) that ran a 16-week AI supplier-risk pilot. Two cases use the same company:</p>' +
         '<table class="t"><tr><th style="width:190px">Case A: stalled pilot</th><td>After the pilot the use fell: 17% of alerts acted on, one user of five, the data feed done by hand, nobody owns the tool. The framework should find why.</td></tr>' +
@@ -486,10 +486,11 @@
     const cur = current(), q = cur.c.quality, ds = cur.ds;
     const label = (k, t) => '<button data-case="' + k + '"' + (state.caseKey === k ? ' class="btn primary"' : ' class="btn"') + ">" + t + "</button>";
     view.innerHTML =
-      '<div class="callout info" style="margin-bottom:16px">The tool needs <strong>three small CSV files per month</strong>, exported from the ERP (vendor master, purchase orders, usage log). Five of the nineteen indicators (T1, D1, O2, P1, P2) are then <strong>calculated</strong>, not typed. The other fourteen are short answers by the team.</div>' +
+      '<div class="callout" style="margin-bottom:12px"><strong>Demo only: the CSV files stand in for the ERP connection.</strong> In a real set-up the tracker is <strong>connected to the ERP</strong> (a scheduled export or an interface) and receives the data automatically every month, so nobody uploads anything. This demo has no live ERP, so you load the same data from three CSV files instead. The files show exactly which data the connection has to deliver.</div>' +
+      '<div class="callout info" style="margin-bottom:16px">With the data in place, five of the nineteen indicators (T1, D1, O2, P1, P2) are <strong>calculated</strong>, not typed. The other fourteen are short answers by the team.</div>' +
       '<div class="grid g2">' +
-        '<div class="panel"><h2>Data source</h2><div class="toolbar">' + label("a", "Sample: Case A (stalled)") + label("b", "Sample: Case B (healthy)") + (state.files.custom ? label("custom", state.files.custom.short) : "") + "</div>" +
-          '<h3 style="margin-top:8px">Upload your own files</h3>' +
+        '<div class="panel"><h2>Data source (demo)</h2><div class="toolbar">' + label("a", "Sample: Case A (stalled)") + label("b", "Sample: Case B (healthy)") + (state.files.custom ? label("custom", state.files.custom.short) : "") + "</div>" +
+          '<h3 style="margin-top:8px">Load your own CSV files (demo stand-in for the ERP)</h3>' +
           '<div class="form-grid" style="grid-template-columns:1fr"><div class="field"><label>suppliers.csv</label><input type="file" accept=".csv" id="f_suppliers"></div><div class="field"><label>usage.csv</label><input type="file" accept=".csv" id="f_usage"></div><div class="field"><label>alerts.csv</label><input type="file" accept=".csv" id="f_alerts"></div></div>' +
           '<div class="toolbar" style="margin-top:10px"><button class="btn primary" id="useUpload">Use these files</button><span class="small muted">Files are read in your browser only. Nothing is uploaded anywhere.</span></div>' +
           (state.importError ? '<div class="callout bad" style="margin-top:10px">' + esc(state.importError) + "</div>" : "") +
@@ -532,8 +533,8 @@
       ["Scheduled export job", "feed_ok", "Whether the weekly data export ran without manual work"],
       ["Alert log + purchase-order changes", "acted, days_to_action", "Whether an alert led to an action, and how fast"]];
     return '<h2 class="section-title">From the ERP to this app</h2><div class="grid g-7-5">' +
-      '<div class="panel"><h2>Monthly export flow</h2>' + flowErpSvg() +
-        '<p class="small muted" style="margin-top:6px">Any ERP that can export vendor master data, purchase orders and a usage log works. A small scheduled job produces the three files once a month.</p></div>' +
+      '<div class="panel"><h2>How the data reaches the tracker</h2>' + flowErpSvg() +
+        '<p class="small muted" style="margin-top:6px">Any ERP that can deliver vendor master data, purchase orders and a usage log can feed the tracker. In production a scheduled job or interface delivers this data each month. In this demo the three CSV files play that role.</p></div>' +
       '<div class="panel"><h2>What each file contains</h2><table class="t"><tr><th>Source in the ERP</th><th>App field</th><th>Meaning</th></tr>' + map.map((m) => "<tr><td>" + esc(m[0]) + "</td><td><code class=\"field\">" + esc(m[1]) + "</code></td><td class=\"small\">" + esc(m[2]) + "</td></tr>").join("") + "</table></div></div>";
   }
   function flowErpSvg() {
@@ -542,7 +543,7 @@
     return '<svg viewBox="0 0 760 230" width="100%" role="img" aria-label="ERP data to monthly export to tracker to tiles, action plan and trend">' +
       '<defs><marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6a6d70"/></marker></defs>' +
       box(8, 14, 150, 54, "Vendor master", "suppliers") + box(8, 80, 150, 54, "Purchase orders", "alerts acted on") + box(8, 146, 150, 54, "Tool usage log", "active users") +
-      box(215, 60, 140, 100, "Monthly export", "3 CSV files") +
+      box(215, 60, 140, 100, "ERP connector", "scheduled export or API") + '<text x="285" y="182" text-anchor="middle" font-size="10.5" fill="#6a6d70">Demo: 3 CSV files stand in</text>' +
       box(410, 60, 140, 100, "This tracker", "5 indicators calculated", true) +
       box(605, 14, 146, 54, "Home tiles", "status and KPIs") + box(605, 80, 146, 54, "Action plan", "owner, due, status") + box(605, 146, 146, 54, "Monthly trend", "snapshots") +
       ar("M158 41 H190 V100 H213") + ar("M158 107 H213") + ar("M158 173 H190 V120 H213") + ar("M355 110 H408") + ar("M550 100 H580 V41 H603") + ar("M550 110 H603") + ar("M550 120 H580 V173 H603") +

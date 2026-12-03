@@ -6,9 +6,12 @@ The demo applies the thesis framework to one **fictional company** (Rheinfeld Co
 
 ## How to open it (about 1 minute, no installation, no internet needed)
 
-1. On this GitHub page, click the green **Code** button, then **Download ZIP**.
-2. Unzip the file (right-click, "Extract all" on Windows).
-3. Open the folder **app** and double-click **index.html**. It opens in your browser (Chrome, Edge, Firefox or Safari).
+1. On this GitHub page, click the green **Code** button, then **Download ZIP**, and unzip it (on Windows: right-click, "Extract all").
+2. In the unzipped folder, double-click **Pilot_to_Practice_Demo.html**. It opens in your browser (Chrome, Edge, Firefox or Safari).
+
+That one file is the whole app and works on its own. Do not open the files inside the `app` folder one by one, and do not open the file inside the ZIP without unzipping it first: that shows a blank page.
+
+**About the data:** in a real set-up the tracker is connected to the ERP and receives the data automatically each month. This demo has no live ERP, so it loads the same data from three CSV files (a stand-in for that connection). The sample files are already loaded; you can also load your own on the Data import screen.
 
 ## A 5-minute tour
 
@@ -39,6 +42,7 @@ Settings, monthly snapshots, action owners, alert decisions and expert ratings a
 - `app/store.js` browser saving, export and import
 - `app/app.js`, `app/app.css`, `app/index.html` the interface
 - `scripts/gen_sample_data.js` regenerates `data/` and `app/sample-data.js`
+- `scripts/build_single.js` rebuilds `Pilot_to_Practice_Demo.html` (run it after changing anything in `app/`)
 - `tests/` automated tests
 
-Run the tests with `node --test` (Node 18 or newer). The 34 tests cover the rules, the five statuses, the CSV import, alert decisions and saving, and, if Playwright is installed, opening every screen.
+Run the tests with `node --test` (Node 18 or newer). The tests cover the rules, the five statuses, the CSV import, alert decisions and saving, and, if Playwright is installed, opening every screen.
